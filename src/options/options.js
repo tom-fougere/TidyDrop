@@ -1,6 +1,6 @@
-import { cleanFolder } from '../lib/paths.js';
+import { readFolders } from '../lib/folders.js';
 import { listModels } from '../lib/providers.js';
-import { DEFAULTS, getSettings, getUsedFolders, saveSettings } from '../lib/settings.js';
+import { DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
 
 const form = document.querySelector('#form');
 const f = form.elements;
@@ -27,21 +27,24 @@ function keepProvider() {
   models[provider] = f.model.value.trim() || DEFAULTS.models[provider];
 }
 
-async function showUsedFolders() {
-  const { length } = await getUsedFolders();
-  $('#used').textContent = length ? `${length} dossier${length > 1 ? 's' : ''} en mémoire` : 'Aucun dossier en mémoire';
-  $('#forget').disabled = !length;
+async function showFolders() {
+  try {
+    const { root, folders } = await readFolders();
+    const count = folders.length > 1 ? `${folders.length} dossiers trouvés` : folders.length ? '1 dossier trouvé' : 'Aucun dossier pour l’instant';
+    $('#folders').textContent = `${count} dans ${root}`;
+  } catch (error) {
+    $('#folders').textContent = error.message;
+  }
 }
 
 showProvider();
-f.categories.value = settings.categories.join('\n');
 f.namingRule.value = settings.namingRule;
 f.readContent.checked = settings.readContent;
 for (const box of f.contentKinds) box.checked = settings.contentKinds.includes(box.value);
 $('#kinds').disabled = !settings.readContent;
 f.excludedSites.value = settings.excludedSites.join('\n');
 f.excludedExtensions.value = settings.excludedExtensions.join(', ');
-showUsedFolders();
+showFolders();
 $('#file-access').hidden = await chrome.extension.isAllowedFileSchemeAccess();
 
 f.provider.addEventListener('change', () => {
@@ -54,11 +57,6 @@ form.addEventListener('input', () => { $('#saved').textContent = ''; });
 $('#open-details').addEventListener('click', () => {
   chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 });
-$('#forget').addEventListener('click', async () => {
-  await chrome.storage.local.remove('usedFolders');
-  showUsedFolders();
-});
-
 $('#test').addEventListener('click', async () => {
   const out = $('#test-result');
   out.className = '';
@@ -89,7 +87,6 @@ form.addEventListener('submit', async (event) => {
     provider,
     keys,
     models,
-    categories: lines(f.categories.value).map(cleanFolder).filter(Boolean),
     namingRule: f.namingRule.value.trim() || DEFAULTS.namingRule,
     readContent: f.readContent.checked,
     contentKinds: [...f.contentKinds].filter((box) => box.checked).map((box) => box.value),

@@ -1,4 +1,4 @@
-import { getSettings, getUsedFolders, mergeFolders } from '../lib/settings.js';
+import { resolveFolder } from '../lib/folders.js';
 
 const list = document.querySelector('#jobs');
 const template = document.querySelector('#card');
@@ -31,7 +31,7 @@ function createCard(job) {
   // Dès que l'utilisateur corrige, on lui laisse tout son temps.
   $('.proposal').addEventListener('pointerdown', () => send('hold'));
   $('.proposal').addEventListener('input', () => {
-    $('.new').hidden = true;
+    showFolderStatus(cards.get(job.id));
     send('hold');
   });
   // Les champs ont une valeur utile même si l'on choisit pendant l'analyse.
@@ -64,10 +64,22 @@ function showProposal({ form, $, job }) {
   $('.proposal').hidden = false;
   form.elements.folder.value = job.folder;
   form.elements.name.value = job.name;
-  $('.new').hidden = !job.isNewFolder;
+  document.querySelector('#folders').replaceChildren(...job.folders.map((folder) => new Option('', folder)));
+  showFolderStatus({ form, $, job });
   $('.reason').textContent = job.reason;
   form.classList.toggle('error', job.status === 'error');
   $('.accept').disabled = false;
+}
+
+/** Dit toujours si le fichier rejoint un dossier existant ou si un dossier va être créé. */
+function showFolderStatus({ form, $, job }) {
+  const { folder, parent, isNew } = resolveFolder(form.elements.folder.value, job.folders);
+  const status = $('.status');
+  status.classList.toggle('new', isNew);
+  if (!folder) status.textContent = 'Directement dans Téléchargements';
+  else if (!isNew) status.textContent = 'Dossier existant';
+  else if (parent) status.textContent = `Nouveau dossier, créé dans « ${parent} »`;
+  else status.textContent = 'Nouveau dossier, créé dans Téléchargements';
 }
 
 function tick() {
@@ -80,6 +92,3 @@ function tick() {
 
 setInterval(tick, 100);
 connect();
-
-const folders = mergeFolders(await getUsedFolders(), (await getSettings()).categories);
-document.querySelector('#folders').append(...folders.map((folder) => new Option('', folder)));

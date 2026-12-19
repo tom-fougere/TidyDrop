@@ -8,7 +8,7 @@
 // longtemps que le service worker.
 
 import { basename, joinPath, toFileUrl } from './lib/paths.js';
-import { addHistory, rememberFolder } from './lib/settings.js';
+import { addHistory } from './lib/settings.js';
 
 const KEY = 'moves';
 
@@ -128,7 +128,6 @@ async function finishCopy(move, copy) {
   } catch {
     notify(`« ${move.filename} » est rangé, mais l’original n’a pas pu être supprimé de Téléchargements.`);
   }
-  if (!move.saveAs) await rememberFolder(move.folder);
   await addHistory({
     from: move.original,
     to: move.saveAs ? copy.filename : [move.folder, basename(copy.filename)].filter(Boolean).join('/'),
