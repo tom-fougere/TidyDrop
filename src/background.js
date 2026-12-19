@@ -176,7 +176,7 @@ async function accept(job, rawFolder, rawName) {
   placed.set(job.id, folder);
   job.suggest({ filename: joinPath(folder, filename), conflictAction: 'uniquify' });
   job.suggest = null;
-  await addHistory({ from: job.original, to: joinPath(folder, filename) });
+  await addHistory({ id: job.id, from: job.original, to: joinPath(folder, filename) });
 }
 
 function refuse(job) {

@@ -1,4 +1,4 @@
-import { SCHEMA } from './prompt.js';
+import { BATCH_SCHEMA, SCHEMA } from './prompt.js';
 
 // Appels HTTP directs : l'extension n'a ni étape de build ni dépendance.
 
@@ -57,14 +57,14 @@ function claudeAttachment(a) {
   };
 }
 
-async function askClaude({ key, model, system, text, attachment, signal }) {
+async function askClaude({ key, model, system, text, attachment, signal, schema, maxTokens }) {
   const data = await withEffortFallback((effort) =>
     request('https://api.anthropic.com/v1/messages', {
       headers: claudeHeaders(key),
       signal,
       body: {
         model,
-        max_tokens: 4000,
+        max_tokens: maxTokens,
         system,
         messages: [{
           role: 'user',
@@ -72,7 +72,7 @@ async function askClaude({ key, model, system, text, attachment, signal }) {
         }],
         output_config: {
           ...(effort && { effort: 'low' }),
-          format: { type: 'json_schema', schema: SCHEMA },
+          format: { type: 'json_schema', schema },
         },
       },
     }));
@@ -88,7 +88,7 @@ function openaiAttachment(a) {
     : { type: 'input_image', image_url: url };
 }
 
-async function askOpenai({ key, model, system, text, attachment, signal }) {
+async function askOpenai({ key, model, system, text, attachment, signal, schema, maxTokens }) {
   const data = await withEffortFallback((effort) =>
     request('https://api.openai.com/v1/responses', {
       headers: { authorization: `Bearer ${key}` },
@@ -96,14 +96,14 @@ async function askOpenai({ key, model, system, text, attachment, signal }) {
       body: {
         model,
         store: false,
-        max_output_tokens: 4000,
+        max_output_tokens: maxTokens,
         ...(effort && { reasoning: { effort: 'low' } }),
         instructions: system,
         input: [{
           role: 'user',
           content: [...(attachment ? [openaiAttachment(attachment)] : []), { type: 'input_text', text }],
         }],
-        text: { format: { type: 'json_schema', name: 'rangement', strict: true, schema: SCHEMA } },
+        text: { format: { type: 'json_schema', name: 'rangement', strict: true, schema } },
       },
     }));
   const parts = (data.output ?? []).flatMap((o) => (o.type === 'message' ? o.content : []));
@@ -132,19 +132,29 @@ export const PROVIDERS = {
   },
 };
 
-/** @returns {Promise<{folder: string, name: string, reason: string}>} */
-export async function classify(provider, params) {
+async function askJson(provider, params) {
   const raw = await PROVIDERS[provider].ask(params);
-  let result;
   try {
-    result = JSON.parse(raw);
+    return JSON.parse(raw);
   } catch {
     throw new LlmError('Réponse du LLM incomplète ou illisible.');
   }
-  if (typeof result?.folder !== 'string' || typeof result?.name !== 'string') {
-    throw new LlmError('Réponse du LLM inattendue.');
-  }
+}
+
+const isProposal = (p) => typeof p?.folder === 'string' && typeof p?.name === 'string';
+
+/** @returns {Promise<{folder: string, name: string, reason: string}>} */
+export async function classify(provider, params) {
+  const result = await askJson(provider, { ...params, schema: SCHEMA, maxTokens: 4000 });
+  if (!isProposal(result)) throw new LlmError('Réponse du LLM inattendue.');
   return { folder: result.folder, name: result.name, reason: String(result.reason ?? '') };
+}
+
+/** @returns {Promise<Map<number, {folder: string, name: string}>>} par numéro de fichier */
+export async function classifyMany(provider, params) {
+  const result = await askJson(provider, { ...params, schema: BATCH_SCHEMA, maxTokens: 12000 });
+  if (!Array.isArray(result?.fichiers)) throw new LlmError('Réponse du LLM inattendue.');
+  return new Map(result.fichiers.filter(isProposal).map((p) => [p.numero, p]));
 }
 
 /** Modèles accessibles avec cette clé, ce qui vérifie aussi la clé. @returns {Promise<{id: string, label: string}[]>} */

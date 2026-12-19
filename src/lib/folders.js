@@ -70,18 +70,29 @@ export async function learnRoot(path, folder) {
 
 // ------------------------------------------------------------------------- Lecture
 
-/** Lignes de l'index de Chrome : addRow("nom", "url", est_un_dossier, …) */
+/** Lignes de l'index de Chrome : addRow("nom", "url", est_un_dossier, taille, …) */
 export function parseListing(html) {
-  const row = /addRow\(("(?:[^"\\]|\\.)*"),"(?:[^"\\]|\\.)*",(\d)/g;
+  const row = /addRow\(("(?:[^"\\]|\\.)*"),"(?:[^"\\]|\\.)*",(\d),(\d+)/g;
   return [...html.matchAll(row)]
-    .filter(([, , isFolder]) => isFolder === '1')
-    .map(([, name]) => JSON.parse(name))
-    .filter((name) => !/^[.$~]/.test(name) && name !== 'node_modules');
+    .map(([, name, isFolder, size]) => ({ name: JSON.parse(name), isFolder: isFolder === '1', size: Number(size) }))
+    .filter(({ name }) => !/^[.$~]/.test(name));
+}
+
+async function list(path) {
+  const response = await fetch(`${toFileUrl(path)}/`);
+  return parseListing(await response.text());
 }
 
 async function subfolders(path) {
-  const response = await fetch(`${toFileUrl(path)}/`);
-  return parseListing(await response.text());
+  return (await list(path)).filter((e) => e.isFolder && e.name !== 'node_modules').map((e) => e.name);
+}
+
+// Téléchargements en cours, fichiers système, et raccourcis que Chrome refuse d'écrire.
+const NOT_SORTABLE = /\.(crdownload|part|partial|tmp|download|ini|lnk|url|scf|db)$/i;
+
+/** Fichiers posés directement dans Téléchargements. */
+export async function looseFiles(root) {
+  return (await list(root)).filter((e) => !e.isFolder && !NOT_SORTABLE.test(e.name));
 }
 
 /** @returns {Promise<{root: string, folders: string[]}>} chemins relatifs, du moins au plus profond */
