@@ -2,7 +2,7 @@ export const DEFAULTS = {
   enabled: true,
   provider: 'claude',
   keys: { claude: '', openai: '' },
-  models: { claude: 'claude-opus-5-5', openai: 'gpt-6-luna' },
+  models: { claude: 'claude-haiku-5-5', openai: 'gpt-6-luna' },
   categories: [
     'Factures', 'Administratif', 'Travail', 'Documents', 'Images',
     'Vidéos', 'Musique', 'Logiciels', 'Archives', 'Livres',
