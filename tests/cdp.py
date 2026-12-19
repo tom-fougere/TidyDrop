@@ -39,6 +39,9 @@ class WS:
             if r.get('id')==i:
                 if 'error' in r: raise RuntimeError(r['error'])
                 return r['result']
+            # La page visée s'est fermée : elle ne répondra plus.
+            if r.get('method')=='Target.detachedFromTarget' and session and r['params'].get('sessionId')==session:
+                raise RuntimeError('page fermée')
             s.events.append(r)
     def ev(s,session,js):
         r=s.call('Runtime.evaluate',session,expression=js,awaitPromise=True,returnByValue=True,userGesture=True)

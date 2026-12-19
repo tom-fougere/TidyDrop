@@ -2,17 +2,17 @@
 
 Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
 
-À chaque téléchargement, TidyDrop lit les dossiers présents dans Téléchargements et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». Sans réaction sous 10 s, la proposition est appliquée. Vous pouvez aussi :
+À chaque téléchargement, TidyDrop lit les dossiers présents dans Téléchargements et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
 
 - **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
 - **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
 - **enregistrer sous…** : la boîte de dialogue habituelle s'ouvre, pour n'importe quel dossier du PC.
 
-Fermer la fenêtre ne vaut pas refus : la proposition est appliquée à la fin du compte à rebours.
+Chrome ferme la mini-page dès que vous cliquez ailleurs. Cela ne vaut pas refus : la proposition, avec vos corrections, est appliquée à la fin du compte à rebours. D'ici là, l'icône affiche le nombre de fichiers en attente et un clic rouvre la proposition. Si Chrome ne peut pas ouvrir la mini-page, une petite fenêtre la remplace.
 
 ## Mini-page
 
-Un clic sur l'icône de TidyDrop montre le dossier du dernier fichier téléchargé, avec un bouton pour l'ouvrir, et les 3 derniers téléchargements. On y trouve aussi la mise en pause, les options et le tri.
+Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre le dossier du dernier fichier téléchargé, avec un bouton pour l'ouvrir, et les 3 derniers téléchargements. On y trouve aussi la mise en pause, les options et le tri.
 
 **Trier les fichiers existants** ouvre une page qui liste les fichiers posés directement dans Téléchargements, sans toucher aux sous-dossiers. Après l'analyse, vous vérifiez chaque dossier et chaque nom, puis lancez le rangement. Les raccourcis, les fichiers de plus de 1 Go et vos exclusions sont laissés en place. Les fichiers déplacés prennent la date du jour, car Chrome les réenregistre.
 
@@ -43,7 +43,7 @@ JavaScript sans dépendance ni étape de build. Fonctionnement détaillé dans [
 
 ```
 python tests/run.py                          # vrai Chrome sans affichage, faux LLM
-HEADED=1 ONLY=dialogue python tests/run.py   # vraie boîte « Enregistrer sous » (Windows)
+HEADED=1 ONLY=dialogue python tests/run.py   # vraie mini-page et vraie boîte « Enregistrer sous » (Windows)
 ```
 
 `main` reste installable. Chaque évolution passe par une branche `feat/…` ou `fix/…`.

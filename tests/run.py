@@ -119,14 +119,19 @@ class Env:
         os.makedirs(DL)
 
     def download(self, name):
+        self.last = name.split('?')[0]
         self.c.ev(self.page, f"""(() => {{ const a = document.createElement('a');
           a.href = '/{name}'; document.body.append(a); a.click(); }})()""")
 
     def review(self, wait=8):
-        self.until(lambda: any('review.html' in t['url'] for t in self.targets()), wait)
-        session = self.attach('review.html')
-        self.until(lambda: self.c.ev(session, "!!document.querySelector('.card')"), wait)
-        return session
+        """Page qui propose le dernier fichier demandé (et non celle qui serait en train de se fermer)."""
+        found = []
+
+        def look():
+            found[:] = [s for t in self.targets() if 'popup/popup.html' in t['url'] for s in [card_session(self, t, self.last)] if s]
+            return found
+        self.until(look, wait)
+        return found[0]
 
     def ready(self, session, wait=8):
         self.until(lambda: self.c.ev(session, "document.querySelector('.accept')?.disabled === false"), wait)
@@ -141,14 +146,17 @@ class Env:
 
     def state(self):
         return self.js("""(async () => JSON.stringify({ fichiers: await chrome.extension.isAllowedFileSchemeAccess(),
-          ...(await chrome.storage.session.get()),
+          ...(await chrome.storage.session.get()), pages: (await chrome.runtime.getContexts({})).map((c) => c.contextType + ' ' + c.documentUrl),
           derniers: (await chrome.downloads.search({ limit: 2, orderBy: ['-startTime'] }))
             .map(({ id, url, filename, state, error, danger, fileSize }) => ({ id, url, filename, state, error, danger, fileSize })) }))()""")
 
     def shot(self, session, name):
         url = self.c.ev(session, 'location.href')
-        size = (424, 400) if 'review' in url else (340, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
-        self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
+        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (340, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
+        try:
+            self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
+        except RuntimeError:
+            pass  # la vraie mini-page a déjà sa taille
         data = self.c.call('Page.captureScreenshot', session, format='png')['data']
         open(os.path.join(SHOTS, name + '.png'), 'wb').write(base64.b64decode(data))
 
@@ -167,7 +175,11 @@ def status(env, session):
 
 
 def click(env, session, selector):
-    env.c.ev(session, f"document.querySelector('{selector}').click()")
+    try:
+        env.c.ev(session, f"document.querySelector('{selector}').click()")
+    except RuntimeError as error:
+        if 'page fermée' not in str(error):  # la page peut se fermer avant d'avoir répondu
+            raise
 
 
 def expect(env, *names, wait=8):
@@ -177,6 +189,52 @@ def expect(env, *names, wait=8):
 
 
 # ------------------------------------------------------------------------ Tests
+
+def test_correction_gardee(env):
+    """Chrome ferme la mini-page au moindre clic ailleurs : la correction survit, puis est appliquée."""
+    env.setup()
+    folders('Photos')
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    env.c.ev(session, """(() => { const f = document.querySelector('form').elements; f.folder.value = 'photos'; f.name.value = 'Corrigé';
+      f.name.dispatchEvent(new Event('input', { bubbles: true })); })()""")
+    time.sleep(.5)
+    assert env.js('chrome.action.getBadgeText({})') == '1'
+    target = next(t for t in env.targets() if 'popup/popup.html' in t['url'])
+    env.c.call('Target.closeTarget', targetId=target['targetId'])
+    time.sleep(1)
+    tid, page = open_page(env, 'popup/popup.html')
+    env.ready(page)
+    values = env.c.ev(page, "(() => { const f = document.querySelector('form').elements; return [f.folder.value, f.name.value, document.querySelector('#home').hidden]; })()")
+    assert values == ['photos', 'Corrigé', True], values
+    expect(env, 'Photos/Corrigé.pdf', wait=14)
+    env.until(lambda: env.js('chrome.action.getBadgeText({})') == '')
+
+
+def test_telechargements_enchaines(env):
+    """Un téléchargement lancé pendant que la mini-page se ferme doit quand même être proposé."""
+    env.setup()
+    env.download('f0.pdf')
+    for i in range(8):
+        session = env.review(5)
+        env.ready(session)
+        click(env, session, '.refuse')
+        time.sleep(i * .04)
+        if i < 7:
+            env.download(f'f{i + 1}.pdf')
+    expect(env, *[f'f{i}.pdf' for i in range(8)])
+
+
+def card_session(env, target, name):
+    """Session de la page si elle affiche ce fichier ; None si elle est en train de se fermer."""
+    try:
+        session = env.c.call('Target.attachToTarget', targetId=target['targetId'], flatten=True)['sessionId']
+        if env.c.ev(session, f"[...document.querySelectorAll('.original')].some((o) => o.textContent === '{name}')"):
+            return session
+    except RuntimeError:
+        pass
+
 
 def test_chemins_dangereux(env):
     env.setup()
@@ -207,7 +265,7 @@ def test_valide_par_defaut_apres_10s(env):
     sent = json.dumps(call['body'], ensure_ascii=False)
     assert 'secret' not in sent and 'Espace client EDF' in sent, sent
     assert call['body']['model'] == 'claude-haiku-5-5' and call['headers']['x-api-key'] == 'cle-test'
-    env.until(lambda: not any('review.html' in t['url'] for t in env.targets()))
+    env.until(lambda: not any('popup/popup.html' in t['url'] for t in env.targets()))
 
 
 def test_dossier_existant(env):
@@ -348,7 +406,7 @@ def test_reponse_illisible_ou_hostile(env):
     click(env, session, '.accept')
     expect(env, 'a.pdf')
     env.setup({'reply': {'folder': '../../x', 'name': '../y.exe', 'reason': ''}})
-    env.download('a.pdf')
+    env.download('b.pdf')
     session = env.review()
     env.ready(session)
     click(env, session, '.accept')
@@ -375,7 +433,7 @@ def test_fermeture_fenetre(env):
     env.download('a.pdf')
     session = env.review()
     env.ready(session)
-    target = next(t for t in env.targets() if 'review.html' in t['url'])
+    target = next(t for t in env.targets() if 'popup/popup.html' in t['url'])
     env.c.call('Target.closeTarget', targetId=target['targetId'])
     expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=13)
 
@@ -469,6 +527,22 @@ def fill_save_dialog(env, target):
         yes = next(h for h, c, t, i in children(confirm) if c == 'Button' and t.replace('&', '') in ('Oui', 'Yes'))
         post(yes, 0x00F5, 0, 0)
     return proposed
+
+
+def test_dialogue_mini_page(env):
+    """Avec affichage : la proposition s'ouvre sous l'icône, sans nouvelle fenêtre."""
+    env.setup()
+    count = "chrome.windows.getAll({ windowTypes: ['normal', 'popup'] }).then((w) => w.length)"
+    before = env.js(count)
+    for name in ('a.pdf', 'b.pdf'):
+        env.download(name)
+        session = env.review()
+        env.ready(session)
+        assert env.js(count) == before, 'une fenêtre séparée s’est ouverte'
+        assert env.js("chrome.runtime.getContexts({ contextTypes: ['POPUP'] }).then((c) => c.length)") == 1
+        click(env, session, '.accept')
+        env.until(lambda: not any('popup/popup.html' in t['url'] for t in env.targets()))
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', 'Factures/Facture EDF mars 2026 (1).pdf')
 
 
 def test_dialogue_windows(env):
@@ -604,7 +678,7 @@ def test_mini_page(env):
         env.ready(session)
         click(env, session, '.accept' if name == 'trois.pdf' else '.refuse')
         env.until(lambda: len(files()) == i + 1 and not env.js("chrome.downloads.search({ state: 'in_progress' })"))
-        env.until(lambda: not any('review.html' in t['url'] for t in env.targets()))
+        env.until(lambda: not any('popup/popup.html' in t['url'] for t in env.targets()))
     tid, page = open_page(env, 'popup/popup.html')
     q = lambda js: env.c.ev(page, js)
     shown = lambda: q("[...document.querySelectorAll('#latest li')].map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent))")
@@ -651,7 +725,7 @@ try:
             print('OK   ', name, flush=True)
         except Exception as error:
             failed += 1
-            print('ÉCHEC', name, '\n     ', ''.join(traceback.format_exception(error, value=error, tb=error.__traceback__)[-2:]).strip(), flush=True)
+            print('ÉCHEC', name, '\n     ', ''.join(traceback.format_exception(error, value=error, tb=error.__traceback__)[1 if os.environ.get("TRACE") else -2:]).strip(), flush=True)
         time.sleep(1)
 finally:
     chrome.terminate()
