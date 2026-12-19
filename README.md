@@ -16,7 +16,7 @@ Quand le nom comporte une date, elle est placée en tête au format AAAAMMJJ, pa
 
 ## Mini-page
 
-Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre un bouton pour ouvrir le dossier Téléchargements et les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). On y trouve aussi le tri, les options et le bouton ⏸ de mise en pause.
+Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre un bouton pour ouvrir le dossier Téléchargements et les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). En haut, les icônes ⏸ (pause) et ⚙ (options) ; en bas, le tri.
 
 **Trier les fichiers existants** ouvre une page qui liste les fichiers posés directement dans Téléchargements, sans toucher aux sous-dossiers. Après l'analyse, vous vérifiez chaque dossier et chaque nom, puis lancez le rangement. Les raccourcis, les fichiers de plus de 1 Go et vos exclusions sont laissés en place. Les fichiers déplacés prennent la date du jour, car Chrome les réenregistre.
 
