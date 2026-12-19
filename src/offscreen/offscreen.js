@@ -1,0 +1,9 @@
+// Un service worker ne peut pas créer d'URL blob: : ce document invisible s'en charge.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message.target !== 'offscreen') return false;
+  fetch(message.fileUrl)
+    .then((response) => response.blob())
+    .then((blob) => reply({ url: URL.createObjectURL(blob), size: blob.size }))
+    .catch((error) => reply({ error: String(error) }));
+  return true;
+});

@@ -1,11 +1,13 @@
 // Déplacement d'un fichier déjà arrivé dans Téléchargements.
 //
-// Chrome n'offre pas de « déplacer » : on télécharge file://original vers la
-// destination, puis on supprime l'original une fois la copie terminée et vérifiée.
+// Chrome n'offre pas de « déplacer ». On relit donc le fichier local, on
+// l'enregistre à destination, puis on supprime l'original une fois la copie
+// terminée et sa taille vérifiée. Le détour par une URL blob: est nécessaire :
+// pour une source file://, Chrome ignore le nom et le dossier demandés.
 // L'état vit dans storage.session, car un gros téléchargement peut durer plus
 // longtemps que le service worker.
 
-import { basename, toFileUrl } from './lib/paths.js';
+import { basename, joinPath, toFileUrl } from './lib/paths.js';
 import { addHistory, rememberFolder } from './lib/settings.js';
 
 const KEY = 'moves';
@@ -22,6 +24,9 @@ async function load() {
   return (await chrome.storage.session.get(KEY))[KEY] ?? [];
 }
 const store = (moves) => chrome.storage.session.set({ [KEY]: moves });
+
+/** Destination de nos copies, à redonner dans onDeterminingFilename : sinon Chrome l'ignore. */
+export const destinations = new Map();
 
 const find = async (id) => (await chrome.downloads.search({ id }))[0];
 
@@ -48,58 +53,77 @@ chrome.downloads.onChanged.addListener((delta) => {
 
 async function advance(item, id) {
   const moves = await load();
-  const move = moves.find((m) => m.id === id || m.copyId === id);
+  const move = moves.find((m) => m.id === id || (item && m.copyUrl === item.url));
   if (!move || item?.state === 'in_progress') return;
-  const drop = () => store(moves.filter((m) => m !== move));
 
-  if (move.copyId === id) {
-    await drop();
+  if (item && move.copyUrl === item.url) {
+    await forget(move);
     return finishCopy(move, item);
   }
-  if (move.copyId) return;
-  if (!item || item.state === 'interrupted') return drop();
-  await startCopy(move, item, moves, drop);
+  if (move.copyUrl) return;
+  if (!item || item.state === 'interrupted') return forget(move);
+  await startCopy(move, item, moves);
 }
 
-async function startCopy(move, item, moves, drop) {
+/** Renvoie false si le déplacement était déjà clos. */
+async function forget(move) {
+  const moves = await load();
+  const rest = moves.filter((m) => m.id !== move.id);
+  await store(rest);
+  destinations.delete(move.copyUrl);
+  // Fermer le document libère aussi les copies en mémoire.
+  if (!rest.length && (await chrome.offscreen.hasDocument())) await chrome.offscreen.closeDocument();
+  return rest.length < moves.length;
+}
+
+async function readLocal(path) {
+  if (!(await chrome.offscreen.hasDocument())) {
+    await chrome.offscreen.createDocument({
+      url: 'src/offscreen/offscreen.html',
+      reasons: ['BLOBS'],
+      justification: 'Copier un fichier téléchargé vers le dossier choisi.',
+    });
+  }
+  const copy = await chrome.runtime.sendMessage({ target: 'offscreen', fileUrl: toFileUrl(path) });
+  if (copy.error) throw new Error(copy.error);
+  return copy;
+}
+
+async function startCopy(move, item, moves) {
   if (!(await chrome.extension.isAllowedFileSchemeAccess())) {
-    await drop();
+    await forget(move);
     notify(`« ${basename(item.filename)} » est resté dans Téléchargements. Autorisez l’accès aux URL de fichier dans les options de TidyDrop.`);
     return;
   }
-  const options = { url: toFileUrl(item.filename), conflictAction: 'uniquify' };
+  const filename = joinPath(move.folder, move.filename);
+  try {
+    const { url, size } = await readLocal(item.filename);
+    Object.assign(move, { copyUrl: url, size });
+    await store(moves);
+    // « Enregistrer sous » demande lui-même confirmation avant de remplacer un fichier.
+    destinations.set(url, { filename, conflictAction: move.saveAs ? 'overwrite' : 'uniquify' });
+  } catch (error) {
+    await forget(move);
+    return keepOriginal(move, error.message);
+  }
   // Avec « Enregistrer sous », la réponse n'arrive qu'après le choix de
-  // l'utilisateur : on ne bloque donc pas la file.
-  const started = chrome.downloads.download(
-    move.saveAs
-      ? { ...options, filename: move.filename, saveAs: true }
-      : { ...options, filename: move.folder ? `${move.folder}/${move.filename}` : move.filename },
-  );
-  move.copyId = -1;
-  await store(moves);
-  started.then(
-    (copyId) => serialized(async () => {
-      const current = await load();
-      const mine = current.find((m) => m.id === move.id);
-      if (!mine) return;
-      mine.copyId = copyId;
-      mine.size = item.fileSize;
-      await store(current);
-      await advance(await find(copyId), copyId);
-    }),
-    (error) => serialized(async () => {
-      await store((await load()).filter((m) => m.id !== move.id));
-      keepOriginal(move, error.message);
-    }),
-  );
+  // l'utilisateur : on ne l'attend pas, la fin est signalée par onChanged.
+  chrome.downloads
+    .download({ url: move.copyUrl, ...destinations.get(move.copyUrl), saveAs: Boolean(move.saveAs) })
+    .catch((error) => serialized(async () => {
+      if (await forget(move)) keepOriginal(move, error.message);
+    }));
 }
 
 async function finishCopy(move, copy) {
   if (copy?.state !== 'complete' || copy.fileSize !== move.size) {
     return keepOriginal(move, copy?.error);
   }
+  const original = await find(move.id);
+  // Dans « Enregistrer sous », on peut choisir de remplacer l'original : le supprimer perdrait le fichier.
+  const replaced = original?.filename.toLowerCase() === copy.filename.toLowerCase();
   try {
-    await chrome.downloads.removeFile(move.id);
+    if (!replaced) await chrome.downloads.removeFile(move.id);
     await chrome.downloads.erase({ id: move.id });
   } catch {
     notify(`« ${move.filename} » est rangé, mais l’original n’a pas pu être supprimé de Téléchargements.`);
