@@ -111,9 +111,25 @@ async function askOpenai({ key, model, system, text, attachment, signal }) {
   return parts.find((p) => p.type === 'output_text')?.text;
 }
 
+/** `models` s'affiche tant que la liste du compte n'a pas été chargée. */
 export const PROVIDERS = {
-  claude: { label: 'Claude', ask: askClaude },
-  openai: { label: 'OpenAI', ask: askOpenai },
+  claude: {
+    ask: askClaude,
+    models: [
+      { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
+      { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+      { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
+    ],
+  },
+  openai: {
+    ask: askOpenai,
+    models: [
+      { id: 'gpt-6-luna', label: 'gpt-6-luna' },
+      { id: 'gpt-6.1-terra', label: 'gpt-6.1-terra' },
+      { id: 'gpt-6.2-sol', label: 'gpt-6.2-sol' },
+      { id: 'gpt-6.3-astra', label: 'gpt-6.3-astra' },
+    ],
+  },
 };
 
 /** @returns {Promise<{folder: string, name: string, reason: string}>} */
@@ -131,17 +147,18 @@ export async function classify(provider, params) {
   return { folder: result.folder, name: result.name, reason: String(result.reason ?? '') };
 }
 
-/** Modèles accessibles avec cette clé ; sert aussi à tester la clé. */
+/** Modèles accessibles avec cette clé, ce qui vérifie aussi la clé. @returns {Promise<{id: string, label: string}[]>} */
 export async function listModels(provider, key) {
   const signal = AbortSignal.timeout(15000);
   if (provider === 'claude') {
     const data = await request('https://api.anthropic.com/v1/models?limit=100', { headers: claudeHeaders(key), signal });
-    return data.data.map((m) => m.id);
+    return data.data.map((m) => ({ id: m.id, label: m.display_name || m.id }));
   }
   const data = await request('https://api.openai.com/v1/models', { headers: { authorization: `Bearer ${key}` }, signal });
   return data.data
     .map((m) => m.id)
     .filter((id) => /^(gpt-|o\d)/.test(id) && !/audio|realtime|image|tts|transcribe|search|instruct|embedding/.test(id))
     .sort()
-    .reverse();
+    .reverse()
+    .map((id) => ({ id, label: id }));
 }

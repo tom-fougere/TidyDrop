@@ -481,6 +481,42 @@ def test_dialogue_windows(env):
         assert open(target, 'rb').read() == b'contenu de a.pdf'
 
 
+def test_liste_des_modeles(env):
+    env.setup(provider='claude', models={'claude': 'claude-haiku-5-5'})
+    tid = env.c.call('Target.createTarget', url='about:blank')['targetId']
+    page = env.c.call('Target.attachToTarget', targetId=tid, flatten=True)['sessionId']
+    env.c.call('Page.enable', page)
+    env.c.call('Page.addScriptToEvaluateOnNewDocument', page, source="""
+      const real = window.fetch;
+      window.fetch = async (url, init) => {
+        if (!String(url).startsWith('https://api.')) return real(url, init);
+        if (init.headers['x-api-key'] === 'mauvaise') return new Response('{}', { status: 401 });
+        const data = String(url).includes('anthropic')
+          ? [{ id: 'claude-neuf-9', display_name: 'Claude Neuf 9' }, { id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5' }]
+          : [{ id: 'gpt-6-luna' }, { id: 'gpt-6-image' }, { id: 'whisper-1' }, { id: 'gpt-9' }];
+        return new Response(JSON.stringify({ data }));
+      };""")
+    env.c.call('Page.navigate', page, url=f'chrome-extension://{env.ext}/src/options/options.html')
+    options = lambda: env.c.ev(page, "[...(document.querySelector('[name=model]')?.options ?? [])].map((o) => o.text + (o.selected ? '*' : ''))")
+    env.until(lambda: options() == ['Claude Neuf 9', 'Claude Haiku 5.5 (économique)*'])
+    pick = lambda name, value: env.c.ev(page, f"(() => {{ const e = document.querySelector('[name={name}]'); e.value = '{value}'; e.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()")
+    pick('model', 'claude-neuf-9')
+    pick('provider', 'openai')
+    env.until(lambda: options() == ['gpt-9', 'gpt-6-luna (économique)*'])
+    pick('provider', 'claude')
+    env.until(lambda: options() == ['Claude Neuf 9*', 'Claude Haiku 5.5 (économique)'])
+    pick('key', 'mauvaise')
+    env.until(lambda: 'Clé API refusée' in env.c.ev(page, "document.querySelector('#models-status').textContent"))
+    assert options()[0] == 'Claude Neuf 9*'
+    pick('key', 'cle-test')
+    env.c.ev(page, "document.querySelector('form').requestSubmit()")
+    time.sleep(.5)
+    env.shot(page, 'modeles')
+    saved = env.js("chrome.storage.local.get('settings')")['settings']
+    assert saved['models'] == {'claude': 'claude-neuf-9', 'openai': 'gpt-6-luna'}, saved
+    env.c.call('Target.closeTarget', targetId=tid)
+
+
 def test_pages(env):
     env.setup()
     folders('Factures/2026', 'Photos')

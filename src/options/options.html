@@ -23,10 +23,9 @@
         <small class="muted">Enregistrée sans chiffrement dans ce profil Chrome, et envoyée uniquement au fournisseur choisi.</small>
       </label>
       <label>Modèle
-        <input name="model" list="models" spellcheck="false">
-        <datalist id="models"></datalist>
+        <select name="model"></select>
       </label>
-      <p class="row"><button type="button" id="test">Tester la clé et lister les modèles</button> <span id="test-result" role="status"></span></p>
+      <p class="row"><button type="button" id="refresh">Actualiser la liste</button> <span id="models-status" role="status"></span></p>
     </div>
   </section>
 
