@@ -25,6 +25,7 @@
   .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .link svg { width: 13px; height: 13px; }
   svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #options svg { width: 18px; height: 18px; }
   .icon { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
   .with-icon { display: flex; align-items: center; justify-content: center; gap: 7px; }
   #pause[aria-pressed=true] { background: var(--amber-bg); border-color: var(--amber-text); color: var(--amber-text); }
