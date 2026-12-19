@@ -683,12 +683,18 @@ def test_mini_page(env):
     q = lambda js: env.c.ev(page, js)
     shown = lambda: q("[...document.querySelectorAll('#latest li')].map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent))")
     env.until(lambda: len(shown()) == 3)
-    assert shown() == [['quatre.pdf', 'Téléchargements'], ['Facture EDF mars 2026.pdf', 'Factures', 'Avant : trois.pdf'],
-                       ['deux.pdf', 'Téléchargements']], shown()
+    assert shown() == [['quatre.pdf'], ['Facture EDF mars 2026.pdf', 'Factures'], ['deux.pdf']], shown()
     env.shot(page, 'mini-page')
-    assert q("document.querySelector('#last-name').textContent") == 'Téléchargements'
-    q("chrome.downloads.show = (id) => { window.opened = id; }; document.querySelector('#last-folder').click()")
-    assert env.js(f"chrome.downloads.search({{ id: {q('window.opened')} }}).then((r) => r[0].filename)").endswith('quatre.pdf')
+    q("chrome.downloads.showDefaultFolder = () => { window.openedRoot = true; }; document.querySelector('#open-downloads').click()")
+    assert q('window.openedRoot') is True
+    pause = lambda: q("[document.querySelector('#pause').getAttribute('aria-pressed'), document.querySelector('#state-text').textContent]")
+    assert pause() == ['false', 'Rangement actif'], pause()
+    q("document.querySelector('#pause').click()")
+    env.until(lambda: env.js("chrome.storage.local.get('settings')")['settings'].get('enabled') is False)
+    assert pause() == ['true', 'En pause'], pause()
+    env.shot(page, 'mini-page-pause')
+    q("document.querySelector('#pause').click()")
+    env.until(lambda: env.js("chrome.storage.local.get('settings')")['settings'].get('enabled') is True)
     q("document.querySelector('#sort').click()")
     env.until(lambda: any('sort/sort.html' in t['url'] for t in env.targets()))
     for t in env.targets():
@@ -711,6 +717,7 @@ def test_consignes(env):
     folder_part, name_part = env.js('calls[0].body.system').split('Nom :')
     assert 'REGLE-DOSSIER' in folder_part and 'REGLE-FICHIER' in name_part
     assert 'REGLE-FICHIER' not in folder_part and 'REGLE-DOSSIER' not in name_part
+    assert 'AAAAMMJJ' in name_part and 'jamais de date' in folder_part
     click(env, env.review(), '.refuse')
     expect(env, 'a.pdf')
     q("(() => { document.querySelector('[name=folderRule]').value = ' '; document.querySelector('form').requestSubmit(); })()")

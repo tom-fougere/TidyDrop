@@ -3,10 +3,23 @@ import { getSettings, saveSettings } from '../lib/settings.js';
 
 const $ = (selector) => document.querySelector(selector);
 const settings = await getSettings();
-const { history = [], downloadsRoot = '' } = await chrome.storage.local.get(['history', 'downloadsRoot']);
+const { downloadsRoot = '' } = await chrome.storage.local.get('downloadsRoot');
 
-$('#enabled').checked = settings.enabled;
-$('#enabled').addEventListener('change', (event) => saveSettings({ enabled: event.target.checked }));
+function showPause(enabled) {
+  $('#pause').title = enabled ? 'Mettre en pause' : 'Reprendre le rangement';
+  $('#pause').setAttribute('aria-label', $('#pause').title);
+  $('#pause').setAttribute('aria-pressed', String(!enabled));
+  $('#state').classList.toggle('off', !enabled);
+  $('#state-text').textContent = enabled ? 'Rangement actif' : 'En pause';
+}
+let enabled = settings.enabled;
+showPause(enabled);
+$('#pause').addEventListener('click', async () => {
+  enabled = !enabled;
+  showPause(enabled);
+  await saveSettings({ enabled });
+});
+$('#open-downloads').addEventListener('click', () => chrome.downloads.showDefaultFolder());
 $('#no-key').hidden = Boolean(settings.keys[settings.provider]);
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#sort').addEventListener('click', async () => {
@@ -21,11 +34,12 @@ $('#sort').addEventListener('click', async () => {
   window.close();
 });
 
+/** Sous-dossier dans Téléchargements ('' à la racine), ou chemin complet ailleurs. */
 function folderOf(path) {
   const dir = path.replace(/[\\/][^\\/]*$/, '');
-  if (dir === downloadsRoot) return 'Téléchargements';
-  const inside = downloadsRoot && /^[\\/]/.test(dir.slice(downloadsRoot.length)) && dir.startsWith(downloadsRoot);
-  return (inside ? dir.slice(downloadsRoot.length + 1) : dir).replace(/\\/g, '/');
+  if (dir === downloadsRoot) return '';
+  const inside = downloadsRoot && dir.startsWith(downloadsRoot) && /^[\\/]/.test(dir.slice(downloadsRoot.length));
+  return inside ? dir.slice(downloadsRoot.length + 1).replace(/\\/g, '/') : dir;
 }
 
 function line(text, className = '') {
@@ -36,22 +50,13 @@ const items = (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 3
   .filter((item) => item.filename && item.exists && item.state !== 'interrupted')
   .slice(0, 3);
 
-const last = items.find((item) => item.state === 'complete');
-if (last) {
-  $('#last-folder').hidden = false;
-  $('#last-folder').title = last.filename;
-  $('#last-name').textContent = folderOf(last.filename);
-  $('#last-folder').addEventListener('click', () => chrome.downloads.show(last.id));
-}
-
 $('#empty').hidden = items.length > 0;
 $('#latest').append(...items.map((item) => {
-  const name = basename(item.filename);
-  const original = history.find((entry) => entry.id === item.id)?.from;
   const button = document.createElement('button');
   button.title = `Afficher dans le dossier\n${item.filename}`;
-  button.append(line(name), line(item.state === 'complete' ? folderOf(item.filename) : 'Téléchargement en cours', 'muted'));
-  if (original && original !== name) button.append(line(`Avant : ${original}`, 'muted'));
+  button.append(line(basename(item.filename)));
+  const folder = item.state === 'complete' ? folderOf(item.filename) : 'Téléchargement en cours';
+  if (folder) button.append(line(folder, 'muted folder'));
   button.addEventListener('click', () => chrome.downloads.show(item.id));
   const li = document.createElement('li');
   li.append(button);
