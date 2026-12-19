@@ -4,6 +4,7 @@ export const DEFAULTS = {
   keys: { claude: '', openai: '' },
   models: { claude: 'claude-haiku-5-5', openai: 'gpt-6-luna' },
   namingRule: 'Nom court et lisible en français, par exemple « Facture EDF mars 2026 ».',
+  folderRule: 'Un thème large en un seul mot courant, au pluriel si possible, avec une majuscule : Factures, Voyages, Santé, Banque, Photos, Logiciels, Recettes. Le dossier doit pouvoir accueillir des dizaines de fichiers différents. Jamais de marque, de date, de nom de site ni de type de fichier. Pas de sous-dossier, sauf s’il existe déjà.',
   readContent: false,
   contentKinds: ['pdf', 'image', 'text'],
   excludedSites: [],
