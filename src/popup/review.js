@@ -1,7 +1,10 @@
+// Propositions en cours. Sans téléchargement à ranger, la page montre l'accueil (popup.js).
+
 import { resolveFolder } from '../lib/folders.js';
 
-const list = document.querySelector('#jobs');
+const list = document.querySelector('#review');
 const template = document.querySelector('#card');
+const home = document.querySelector('#home');
 const cards = new Map();
 let countdown = 10_000;
 let port;
@@ -42,6 +45,10 @@ function createCard(job) {
 
 function render({ jobs, countdown: total }) {
   countdown = total;
+  // Tout est décidé : la page se referme, comme elle s'était ouverte.
+  if (cards.size && !jobs.length) return window.close();
+  home.hidden = jobs.length > 0;
+  list.hidden = !jobs.length;
   for (const [id, card] of cards) {
     if (!jobs.some((job) => job.id === id)) {
       card.form.remove();

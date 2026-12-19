@@ -19,7 +19,7 @@ const jobs = new Map();
 const placed = new Map();
 const ports = new Set();
 let windowId = null;
-let windowOpening = null;
+let presenting = null;
 
 // ---------------------------------------------------------------- Interception
 
@@ -76,8 +76,9 @@ async function intercept(item, suggest, deadline) {
   jobs.set(job.id, job);
   keepAlive();
   const title = activeTabTitle(hosts);
-  openWindow();
   broadcast();
+  present();
+  updateBadge();
   await analyze(job, settings, await title);
 }
 
@@ -160,6 +161,9 @@ function close(job) {
   clearTimeout(job.countdown);
   jobs.delete(job.id);
   broadcast();
+  updateBadge();
+  // La page se referme d'elle-même : elle ne compte plus pour le prochain téléchargement.
+  if (!jobs.size) ports.clear();
 }
 
 async function accept(job, rawFolder, rawName) {
@@ -203,7 +207,7 @@ chrome.downloads.onChanged.addListener((delta) => {
   }
 });
 
-// --------------------------------------------------------------------- Fenêtre
+// ------------------------------------------------------------------- Affichage
 
 function view(job) {
   const { id, original, extension, host, status, folder, name, reason, folders, expiresAt } = job;
@@ -225,9 +229,26 @@ function closeWindow() {
   chrome.windows.remove(id).catch(() => {});
 }
 
-function openWindow() {
-  windowOpening ??= createOrFocus().finally(() => { windowOpening = null; });
-  return windowOpening;
+function present() {
+  presenting ??= openPopupOrWindow().finally(() => { presenting = null; });
+  return presenting;
+}
+
+/** La proposition s'affiche sous l'icône ; une fenêtre séparée ne sert que si Chrome refuse. */
+async function openPopupOrWindow() {
+  if (ports.size && windowId === null) return;
+  if (windowId === null) {
+    try {
+      await chrome.action.openPopup();
+      for (let i = 0; i < 15; i++) {
+        if (ports.size || !jobs.size) return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    } catch {
+      // Aucune fenêtre Chrome active, ou un autre menu est déjà ouvert.
+    }
+  }
+  if (jobs.size) await createOrFocus();
 }
 
 async function createOrFocus() {
@@ -243,7 +264,7 @@ async function createOrFocus() {
   }
   try {
     const base = await chrome.windows.getLastFocused().catch(() => null);
-    const options = { url: 'src/review/review.html', type: 'popup', width, height };
+    const options = { url: 'src/popup/popup.html', type: 'popup', width, height };
     const corner = { left: (base?.left ?? 0) + (base?.width ?? 0) - width - 24, top: (base?.top ?? 0) + 72 };
     // Chrome refuse une position hors écran, par exemple si la fenêtre est réduite.
     const win = await chrome.windows.create({ ...options, ...corner })
@@ -259,23 +280,31 @@ async function createOrFocus() {
 }
 
 chrome.windows.onRemoved.addListener((id) => {
-  if (id !== windowId) return;
-  windowId = null;
-  // Fermer la fenêtre ne vaut pas refus : une proposition en pause reprend son compte à rebours.
+  if (id === windowId) windowId = null;
+});
+
+/** Fermer la page ne vaut pas refus : une proposition en pause reprend son compte à rebours. */
+function resumeCountdowns() {
   for (const job of jobs.values()) {
     if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
   }
-});
+}
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'review') return;
   ports.add(port);
-  port.onDisconnect.addListener(() => ports.delete(port));
+  port.onDisconnect.addListener(() => {
+    ports.delete(port);
+    if (!ports.size) resumeCountdowns();
+  });
   port.onMessage.addListener((message) => {
     const job = jobs.get(message.id);
     if (!job) return;
     if (message.type === 'hold') {
       holdCountdown(job);
+      // Chrome ferme la mini-page au moindre clic ailleurs : on garde la saisie.
+      job.folder = message.folder;
+      job.name = message.name;
       broadcast();
     } else if (message.type === 'accept') accept(job, message.folder, message.name);
     else if (message.type === 'refuse') refuse(job);
@@ -302,8 +331,9 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 
 async function updateBadge() {
   const { enabled, keys, provider } = await getSettings();
-  const text = !keys[provider] ? '!' : enabled ? '' : 'II';
-  await chrome.action.setBadgeBackgroundColor({ color: keys[provider] ? '#6b7280' : '#b45309' });
+  const waiting = jobs.size ? String(jobs.size) : '';
+  const text = waiting || (!keys[provider] ? '!' : enabled ? '' : 'II');
+  await chrome.action.setBadgeBackgroundColor({ color: waiting ? '#166552' : keys[provider] ? '#6b7280' : '#b45309' });
   await chrome.action.setBadgeText({ text });
 }
 chrome.storage.onChanged.addListener((changes, area) => {

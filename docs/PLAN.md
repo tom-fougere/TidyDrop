@@ -10,7 +10,7 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 |---|---|---|
 | Emplacement | Sous-dossiers de Téléchargements | Utilisateur |
 | Données envoyées | Métadonnées ; contenu en option, désactivé par défaut | Utilisateur |
-| Affichage | Petite fenêtre dédiée | Utilisateur |
+| Affichage | Mini-page de l'extension ; petite fenêtre si Chrome ne peut pas l'ouvrir | Utilisateur |
 | Refus | Téléchargements, nom d'origine | Utilisateur |
 | « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
 | Nom | TidyDrop | Utilisateur |
@@ -31,7 +31,7 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 
 ## Fonctionnement
 
-1. Interception du téléchargement, ouverture de la fenêtre et appel au LLM.
+1. Interception du téléchargement, ouverture de la mini-page et appel au LLM.
 2. Proposition reçue : compte à rebours de 10 s, suspendu dès que l'utilisateur modifie un champ.
 3. Décision avant 14 s : Chrome enregistre directement au bon endroit.
 4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop relit le fichier local, l'enregistre à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
