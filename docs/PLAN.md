@@ -15,7 +15,7 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 | « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
 | Nom | TidyDrop | Utilisateur |
 | Classement | Dossier existant le plus pertinent, lu sur le disque ; sinon nouveau dossier, annoncé comme tel | Utilisateur |
-| Nommage | Lisible en français, consigne modifiable | Par défaut, à confirmer |
+| Nommage | Lisible en français, consignes modifiables, une pour les fichiers et une pour les nouveaux dossiers | Par défaut, à confirmer |
 | Périmètre | Tous les fichiers, avec exclusions et pause | Par défaut, à confirmer |
 | Diffusion | Usage personnel (mode développeur) | Par défaut, à confirmer |
 

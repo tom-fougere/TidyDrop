@@ -79,6 +79,7 @@ async function showFolders() {
 
 showProvider();
 f.namingRule.value = settings.namingRule;
+f.folderRule.value = settings.folderRule;
 f.readContent.checked = settings.readContent;
 for (const box of f.contentKinds) box.checked = settings.contentKinds.includes(box.value);
 $('#kinds').disabled = !settings.readContent;
@@ -109,11 +110,15 @@ form.addEventListener('submit', async (event) => {
     keys,
     models,
     namingRule: f.namingRule.value.trim() || DEFAULTS.namingRule,
+    folderRule: f.folderRule.value.trim() || DEFAULTS.folderRule,
     readContent: f.readContent.checked,
     contentKinds: [...f.contentKinds].filter((box) => box.checked).map((box) => box.value),
     excludedSites: lines(f.excludedSites.value)
       .map((site) => site.toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/^(\*\.|www\.)/, '')),
     excludedExtensions: f.excludedExtensions.value.toLowerCase().split(/[\s,;]+/).map((e) => e.replace(/^\./, '')).filter(Boolean),
   });
+  for (const rule of ['namingRule', 'folderRule']) {
+    if (!f[rule].value.trim()) f[rule].value = DEFAULTS[rule];
+  }
   $('#saved').textContent = keys[provider] ? 'Réglages enregistrés.' : 'Enregistré. Sans clé API, les téléchargements ne sont pas rangés.';
 });

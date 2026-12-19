@@ -110,7 +110,7 @@ async function analyze(job, settings, pageTitle) {
     const result = await classify(settings.provider, {
       key: settings.keys[settings.provider],
       model: settings.models[settings.provider],
-      system: systemPrompt(settings.namingRule),
+      system: systemPrompt(settings),
       text: describeFile({ ...job, pageTitle }, job.folders),
       attachment,
       signal: AbortSignal.timeout(LLM_TIMEOUT_MS),

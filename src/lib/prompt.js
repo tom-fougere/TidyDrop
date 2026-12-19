@@ -35,12 +35,12 @@ export const BATCH_SCHEMA = {
   additionalProperties: false,
 };
 
-export function systemPrompt(namingRule) {
+export function systemPrompt({ namingRule, folderRule }) {
   return `Tu ranges les fichiers téléchargés par l'utilisateur : tu choisis pour chacun un dossier et un nom.
 
 Dossier :
 - « dossiers_existants » liste les dossiers présents sur le disque. Cherche d'abord parmi eux celui où l'utilisateur rangerait ce fichier, même si son nom n'est pas celui que tu aurais choisi. Prends le plus précis et recopie son chemin à l'identique.
-- Si aucun n'est pertinent, propose un nouveau dossier : nom court et général, qui resservira, dans le style des dossiers existants. Place-le dans un dossier existant si cela a du sens.
+- Si aucun n'est pertinent, propose un nouveau dossier en suivant cette consigne de l'utilisateur, qui ne concerne que les dossiers à créer : ${folderRule}
 - Ne force pas un fichier dans un dossier sans rapport, et ne crée pas de doublon d'un dossier existant.
 
 Nom :

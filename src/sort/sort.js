@@ -145,7 +145,7 @@ async function analyze() {
       const answers = await classifyMany(settings.provider, {
         key: settings.keys[settings.provider],
         model: settings.models[settings.provider],
-        system: systemPrompt(settings.namingRule),
+        system: systemPrompt(settings),
         text: describeFiles(batch.map((row, j) => ({ number: j + 1, name: row.original, host: row.host })), folders),
         signal: AbortSignal.timeout(120_000),
       });

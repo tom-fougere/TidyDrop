@@ -696,6 +696,31 @@ def test_mini_page(env):
             env.c.call('Target.closeTarget', targetId=t['targetId'])
 
 
+def test_consignes(env):
+    """Deux consignes séparées, chacune dans sa partie du message ; un champ vidé reprend le texte d'origine."""
+    env.setup()
+    tid, page = open_page(env, 'options/options.html')
+    q = lambda js: env.c.ev(page, js)
+    env.until(lambda: 'thème large' in (q("document.querySelector('[name=folderRule]')?.value") or ''))
+    time.sleep(.5)
+    q("""(() => { const f = document.querySelector('form').elements; f.namingRule.value = 'REGLE-FICHIER'; f.folderRule.value = 'REGLE-DOSSIER';
+      document.querySelector('form').requestSubmit(); })()""")
+    env.until(lambda: 'enregistrés' in q("document.querySelector('#saved').textContent"))
+    env.download('a.pdf')
+    env.ready(env.review())
+    folder_part, name_part = env.js('calls[0].body.system').split('Nom :')
+    assert 'REGLE-DOSSIER' in folder_part and 'REGLE-FICHIER' in name_part
+    assert 'REGLE-FICHIER' not in folder_part and 'REGLE-DOSSIER' not in name_part
+    click(env, env.review(), '.refuse')
+    expect(env, 'a.pdf')
+    q("(() => { document.querySelector('[name=folderRule]').value = ' '; document.querySelector('form').requestSubmit(); })()")
+    saved = lambda: env.js("chrome.storage.local.get('settings')")['settings']
+    env.until(lambda: 'thème large' in saved()['folderRule'])
+    assert saved()['namingRule'] == 'REGLE-FICHIER'
+    assert 'thème large' in q("document.querySelector('[name=folderRule]').value")
+    env.c.call('Target.closeTarget', targetId=tid)
+
+
 def test_pages(env):
     env.setup()
     folders('Factures/2026', 'Photos')
