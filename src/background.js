@@ -7,7 +7,7 @@ import { classify } from './lib/providers.js';
 import {
   addHistory, canonicalFolder, getSettings, getUsedFolders, mergeFolders, rememberFolder,
 } from './lib/settings.js';
-import { notify, scheduleMove } from './moves.js';
+import { destinations, notify, scheduleMove } from './moves.js';
 
 const COUNTDOWN_MS = 10_000;
 // Chrome cesse d'attendre le nom au bout de 15 s.
@@ -23,7 +23,10 @@ let windowOpening = null;
 // ---------------------------------------------------------------- Interception
 
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
-  // Nos propres copies, et celles d'autres extensions, ont déjà une destination.
+  if (destinations.has(item.url)) {
+    suggest(destinations.get(item.url));
+    return false;
+  }
   if (item.byExtensionId || item.incognito) {
     suggest();
     return false;
@@ -67,16 +70,17 @@ async function intercept(item, suggest, deadline) {
   };
   jobs.set(job.id, job);
   keepAlive();
-  const title = activeTabTitle();
+  const title = activeTabTitle(hosts);
   openWindow();
   broadcast();
   await analyze(job, settings, await title);
 }
 
-async function activeTabTitle() {
+/** Seulement si l'onglet est bien celui du téléchargement : les autres ne regardent pas le LLM. */
+async function activeTabTitle(hosts) {
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    return (tab?.title ?? '').slice(0, 200);
+    return hosts.includes(hostOf(tab?.url ?? '')) ? tab.title.slice(0, 200) : '';
   } catch {
     return '';
   }
@@ -232,13 +236,11 @@ async function createOrFocus() {
   }
   try {
     const base = await chrome.windows.getLastFocused().catch(() => null);
-    const win = await chrome.windows.create({
-      url: 'src/review/review.html',
-      type: 'popup',
-      width,
-      height,
-      ...(base?.width > width && { left: base.left + base.width - width - 24, top: base.top + 72 }),
-    });
+    const options = { url: 'src/review/review.html', type: 'popup', width, height };
+    const corner = { left: (base?.left ?? 0) + (base?.width ?? 0) - width - 24, top: (base?.top ?? 0) + 72 };
+    // Chrome refuse une position hors écran, par exemple si la fenêtre est réduite.
+    const win = await chrome.windows.create({ ...options, ...corner })
+      .catch(() => chrome.windows.create(options));
     windowId = win.id;
     if (!jobs.size) closeWindow();
   } catch (error) {

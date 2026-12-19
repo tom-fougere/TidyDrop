@@ -23,6 +23,7 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 
 - Une extension ne peut écrire automatiquement que sous Téléchargements, et ne peut pas lister les dossiers du disque. TidyDrop mémorise donc ceux qu'elle utilise.
 - `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
+- Pour une source `file://`, Chrome ignore le nom et le dossier demandés : la copie passe donc par une URL `blob:`.
 - `suggest()` ne sait pas ouvrir « Enregistrer sous ».
 
 ## Fonctionnement
@@ -30,18 +31,18 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 1. Interception du téléchargement, ouverture de la fenêtre et appel au LLM.
 2. Proposition reçue : compte à rebours de 10 s, suspendu dès que l'utilisateur modifie un champ.
 3. Décision avant 14 s : Chrome enregistre directement au bon endroit.
-4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop le copie localement (`file://`) à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
+4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop relit le fichier local, l'enregistre à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
 
 En cas d'erreur (clé, réseau, LLM), le fichier reste toujours dans Téléchargements.
 
 ## Étapes
 
 - [x] Socle git et plan
-- [ ] `feat/classement-llm` : réglages, chemins sûrs, Claude et OpenAI
-- [ ] `feat/interception` : service worker, déplacement
-- [ ] `feat/interface` : fenêtre de validation, options, menu
-- [ ] `test/navigateur` : tests dans un vrai Chrome
-- [ ] Documentation
+- [x] `feat/classement-llm` : réglages, chemins sûrs, Claude et OpenAI
+- [x] `feat/interception` : service worker, déplacement
+- [x] `feat/interface` : fenêtre de validation, options, menu
+- [x] `test/navigateur` : tests dans un vrai Chrome
+- [x] Documentation
 
 ## Pistes ensuite
 

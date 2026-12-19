@@ -1,0 +1,43 @@
+# TidyDrop
+
+Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
+
+À chaque téléchargement, une petite fenêtre propose un dossier et un nom. Sans réaction sous 10 s, la proposition est appliquée. Vous pouvez aussi :
+
+- **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
+- **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
+- **enregistrer sous…** : la boîte de dialogue habituelle s'ouvre, pour n'importe quel dossier du PC.
+
+Fermer la fenêtre ne vaut pas refus : la proposition est appliquée à la fin du compte à rebours.
+
+## Installation
+
+1. Ouvrez `chrome://extensions` et activez le **Mode développeur**.
+2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
+3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), puis **Tester la clé** et **Enregistrer**.
+
+Si les options signalent que l'accès aux fichiers manque, activez « Autoriser l'accès aux URL de fichier » dans la page de l'extension. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois.
+
+## Ce qui est envoyé au LLM
+
+Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et liste de vos dossiers TidyDrop. Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+
+Rien n'est envoyé pour les sites et extensions exclus, en pause ou en navigation privée. La clé API est enregistrée sans chiffrement dans le profil Chrome.
+
+## Limites
+
+- Le rangement automatique reste dans Téléchargements et ses sous-dossiers : c'est une règle de Chrome.
+- Chrome n'attend un nom que 15 s. Au-delà, le fichier arrive dans Téléchargements, puis TidyDrop le déplace.
+- « Enregistrer sous… » s'ouvre une fois le téléchargement terminé, ce qui se remarque sur les gros fichiers.
+- Si une autre extension lance un téléchargement en imposant un nom, Chrome peut ignorer ce nom tant que TidyDrop est installée.
+
+## Développement
+
+JavaScript sans dépendance ni étape de build. Fonctionnement détaillé dans [docs/PLAN.md](docs/PLAN.md).
+
+```
+python tests/run.py                          # vrai Chrome sans affichage, faux LLM
+HEADED=1 ONLY=dialogue python tests/run.py   # vraie boîte « Enregistrer sous » (Windows)
+```
+
+`main` reste installable. Chaque évolution passe par une branche `feat/…` ou `fix/…`.
