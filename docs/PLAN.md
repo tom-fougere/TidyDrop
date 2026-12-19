@@ -1,0 +1,51 @@
+# TidyDrop : plan
+
+## Besoin
+
+Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Claude ou OpenAI) un dossier et un nom de fichier adaptés, puis les soumet à l'utilisateur. Sans réaction sous 10 s, la proposition est appliquée.
+
+## Décisions
+
+| Sujet | Choix | Origine |
+|---|---|---|
+| Emplacement | Sous-dossiers de Téléchargements | Utilisateur |
+| Données envoyées | Métadonnées ; contenu en option, désactivé par défaut | Utilisateur |
+| Affichage | Petite fenêtre dédiée | Utilisateur |
+| Refus | Téléchargements, nom d'origine | Utilisateur |
+| « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
+| Nom | TidyDrop | Utilisateur |
+| Classement | Catégories modifiables, nouveau dossier si rien ne convient | Par défaut, à confirmer |
+| Nommage | Lisible en français, consigne modifiable | Par défaut, à confirmer |
+| Périmètre | Tous les fichiers, avec exclusions et pause | Par défaut, à confirmer |
+| Diffusion | Usage personnel (mode développeur) | Par défaut, à confirmer |
+
+## Contraintes de Chrome
+
+- Une extension ne peut écrire automatiquement que sous Téléchargements, et ne peut pas lister les dossiers du disque. TidyDrop mémorise donc ceux qu'elle utilise.
+- `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
+- `suggest()` ne sait pas ouvrir « Enregistrer sous ».
+
+## Fonctionnement
+
+1. Interception du téléchargement, ouverture de la fenêtre et appel au LLM.
+2. Proposition reçue : compte à rebours de 10 s, suspendu dès que l'utilisateur modifie un champ.
+3. Décision avant 14 s : Chrome enregistre directement au bon endroit.
+4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop le copie localement (`file://`) à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
+
+En cas d'erreur (clé, réseau, LLM), le fichier reste toujours dans Téléchargements.
+
+## Étapes
+
+- [x] Socle git et plan
+- [ ] `feat/classement-llm` : réglages, chemins sûrs, Claude et OpenAI
+- [ ] `feat/interception` : service worker, déplacement
+- [ ] `feat/interface` : fenêtre de validation, options, menu
+- [ ] `test/navigateur` : tests dans un vrai Chrome
+- [ ] Documentation
+
+## Pistes ensuite
+
+- Programme compagnon pour ranger hors de Téléchargements
+- Annuler un rangement depuis l'historique
+- Règles sans LLM (« les factures EDF vont toujours ici »)
+- Publication sur le Chrome Web Store
