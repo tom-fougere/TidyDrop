@@ -193,7 +193,7 @@ def test_valide_par_defaut_apres_10s(env):
     call = env.js('calls[0]')
     sent = json.dumps(call['body'], ensure_ascii=False)
     assert 'secret' not in sent and 'Espace client EDF' in sent, sent
-    assert call['body']['model'] == 'claude-opus-5-5' and call['headers']['x-api-key'] == 'cle-test'
+    assert call['body']['model'] == 'claude-haiku-5-5' and call['headers']['x-api-key'] == 'cle-test'
     assert env.js("chrome.storage.local.get('usedFolders')") == {'usedFolders': ['Factures']}
     env.until(lambda: not any('review.html' in t['url'] for t in env.targets()))
 
