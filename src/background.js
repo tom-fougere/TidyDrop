@@ -1,0 +1,292 @@
+import { contentKind, isReadableSize, readContent } from './lib/content.js';
+import {
+  basename, cleanFolder, cleanStem, hostOf, isExcluded, joinPath, publicUrl, splitExtension,
+} from './lib/paths.js';
+import { describeFile, systemPrompt } from './lib/prompt.js';
+import { classify } from './lib/providers.js';
+import {
+  addHistory, canonicalFolder, getSettings, getUsedFolders, mergeFolders, rememberFolder,
+} from './lib/settings.js';
+import { notify, scheduleMove } from './moves.js';
+
+const COUNTDOWN_MS = 10_000;
+// Chrome cesse d'attendre le nom au bout de 15 s.
+const CHROME_LIMIT_MS = 14_000;
+const LLM_TIMEOUT_MS = 25_000;
+
+/** Propositions en cours, par identifiant de téléchargement. */
+const jobs = new Map();
+const ports = new Set();
+let windowId = null;
+let windowOpening = null;
+
+// ---------------------------------------------------------------- Interception
+
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  // Nos propres copies, et celles d'autres extensions, ont déjà une destination.
+  if (item.byExtensionId || item.incognito) {
+    suggest();
+    return false;
+  }
+  const deadline = Date.now() + CHROME_LIMIT_MS;
+  intercept(item, suggest, deadline).catch((error) => {
+    console.error('TidyDrop', error);
+    if (!jobs.has(item.id)) suggest();
+  });
+  return true;
+});
+
+async function intercept(item, suggest, deadline) {
+  const settings = await getSettings();
+  const original = basename(item.filename) || 'fichier';
+  const [stem, extension] = splitExtension(original);
+  const hosts = [item.finalUrl, item.url, item.referrer].map((u) => hostOf(u ?? '')).filter(Boolean);
+
+  if (!settings.enabled || !settings.keys[settings.provider] || isExcluded({ hosts, extension }, settings)) {
+    suggest();
+    return;
+  }
+
+  const job = {
+    id: item.id,
+    original,
+    stem,
+    extension,
+    host: hosts[0] ?? '',
+    size: item.fileSize > 0 ? item.fileSize : item.totalBytes,
+    mime: item.mime,
+    source: publicUrl(item.finalUrl || item.url),
+    status: 'analyzing',
+    folder: '',
+    name: stem,
+    reason: '',
+    isNewFolder: false,
+    expiresAt: null,
+    suggest,
+    limitTimer: setTimeout(() => land(job), deadline - Date.now()),
+  };
+  jobs.set(job.id, job);
+  keepAlive();
+  const title = activeTabTitle();
+  openWindow();
+  broadcast();
+  await analyze(job, settings, await title);
+}
+
+async function activeTabTitle() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return (tab?.title ?? '').slice(0, 200);
+  } catch {
+    return '';
+  }
+}
+
+/** Laisse Chrome enregistrer sous le nom d'origine ; le rangement se fera par déplacement. */
+function land(job) {
+  if (!job.suggest) return;
+  clearTimeout(job.limitTimer);
+  job.suggest();
+  job.suggest = null;
+}
+
+// --------------------------------------------------------------------- Analyse
+
+async function analyze(job, settings, pageTitle) {
+  try {
+    const known = mergeFolders(await getUsedFolders(), settings.categories);
+    const attachment = await loadAttachment(job, settings);
+    if (!jobs.has(job.id)) return;
+    const result = await classify(settings.provider, {
+      key: settings.keys[settings.provider],
+      model: settings.models[settings.provider],
+      system: systemPrompt(settings.namingRule),
+      text: describeFile({ ...job, pageTitle }, known),
+      attachment,
+      signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+    });
+    job.folder = canonicalFolder(cleanFolder(result.folder), known);
+    job.name = cleanStem(result.name, job.extension, job.stem);
+    job.reason = result.reason.slice(0, 160);
+    job.isNewFolder = Boolean(job.folder) && !known.includes(job.folder);
+    job.status = 'ready';
+  } catch (error) {
+    // Sans proposition, le choix par défaut est le fichier d'origine dans Téléchargements.
+    job.status = 'error';
+    job.reason = error.message;
+  }
+  if (!jobs.has(job.id)) return;
+  startCountdown(job);
+  broadcast();
+}
+
+/** Le contenu n'est lisible qu'une fois le fichier enregistré : on le laisse donc arriver. */
+async function loadAttachment(job, settings) {
+  if (!settings.readContent) return null;
+  if (!settings.contentKinds.includes(contentKind(job.extension))) return null;
+  if (job.size > 0 && !isReadableSize(job.size)) return null;
+  if (!(await chrome.extension.isAllowedFileSchemeAccess())) return null;
+  land(job);
+  for (let i = 0; i < 40 && jobs.has(job.id); i++) {
+    const [item] = await chrome.downloads.search({ id: job.id });
+    if (!item || item.state === 'interrupted') return null;
+    if (item.state === 'complete') return readContent(item.filename, job.extension);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return null;
+}
+
+function startCountdown(job) {
+  job.expiresAt = Date.now() + COUNTDOWN_MS;
+  job.countdown = setTimeout(() => accept(job, job.folder, job.name), COUNTDOWN_MS);
+}
+
+function holdCountdown(job) {
+  clearTimeout(job.countdown);
+  job.expiresAt = null;
+}
+
+// ------------------------------------------------------------------- Décisions
+
+function close(job) {
+  clearTimeout(job.countdown);
+  jobs.delete(job.id);
+  broadcast();
+}
+
+async function accept(job, rawFolder, rawName) {
+  close(job);
+  const known = mergeFolders(await getUsedFolders(), (await getSettings()).categories);
+  const folder = canonicalFolder(cleanFolder(rawFolder), known);
+  const filename = cleanStem(rawName, job.extension, job.stem) + job.extension;
+  if (!folder && filename === job.original) return land(job);
+
+  if (!job.suggest) {
+    await scheduleMove({ id: job.id, original: job.original, folder, filename });
+    return;
+  }
+  clearTimeout(job.limitTimer);
+  job.suggest({ filename: joinPath(folder, filename), conflictAction: 'uniquify' });
+  job.suggest = null;
+  await rememberFolder(folder);
+  await addHistory({ from: job.original, to: joinPath(folder, filename) });
+}
+
+function refuse(job) {
+  close(job);
+  land(job);
+}
+
+async function saveAs(job, rawName) {
+  close(job);
+  land(job);
+  const filename = cleanStem(rawName, job.extension, job.stem) + job.extension;
+  await scheduleMove({ id: job.id, original: job.original, folder: '', filename, saveAs: true });
+}
+
+chrome.downloads.onChanged.addListener((delta) => {
+  const job = jobs.get(delta.id);
+  if (job && delta.state?.current === 'interrupted') {
+    close(job);
+    clearTimeout(job.limitTimer);
+  }
+});
+
+// --------------------------------------------------------------------- Fenêtre
+
+function view(job) {
+  const { id, original, extension, host, status, folder, name, reason, isNewFolder, expiresAt } = job;
+  return { id, original, extension, host, status, folder, name, reason, isNewFolder, expiresAt };
+}
+
+function broadcast() {
+  const message = { jobs: [...jobs.values()].map(view), countdown: COUNTDOWN_MS };
+  for (const port of ports) port.postMessage(message);
+}
+
+function openWindow() {
+  windowOpening ??= createOrFocus().finally(() => { windowOpening = null; });
+  return windowOpening;
+}
+
+async function createOrFocus() {
+  const width = 440;
+  const height = 430;
+  if (windowId !== null) {
+    try {
+      await chrome.windows.update(windowId, { focused: true, drawAttention: true });
+      return;
+    } catch {
+      windowId = null;
+    }
+  }
+  try {
+    const base = await chrome.windows.getLastFocused().catch(() => null);
+    const win = await chrome.windows.create({
+      url: 'src/review/review.html',
+      type: 'popup',
+      width,
+      height,
+      ...(base?.width > width && { left: base.left + base.width - width - 24, top: base.top + 72 }),
+    });
+    windowId = win.id;
+  } catch (error) {
+    // Sans fenêtre, rien ne doit être renommé à l'insu de l'utilisateur.
+    console.error('TidyDrop', error);
+    for (const job of [...jobs.values()]) refuse(job);
+    notify('La fenêtre de validation n’a pas pu s’ouvrir. Le fichier garde son nom d’origine.');
+  }
+}
+
+chrome.windows.onRemoved.addListener((id) => {
+  if (id !== windowId) return;
+  windowId = null;
+  // Fermer la fenêtre ne vaut pas refus : une proposition en pause reprend son compte à rebours.
+  for (const job of jobs.values()) {
+    if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
+  }
+});
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'review') return;
+  ports.add(port);
+  port.onDisconnect.addListener(() => ports.delete(port));
+  port.onMessage.addListener((message) => {
+    const job = jobs.get(message.id);
+    if (!job) return;
+    if (message.type === 'hold') {
+      holdCountdown(job);
+      broadcast();
+    } else if (message.type === 'accept') accept(job, message.folder, message.name);
+    else if (message.type === 'refuse') refuse(job);
+    else if (message.type === 'saveAs') saveAs(job, message.name);
+  });
+  broadcast();
+});
+
+/** Un service worker inactif est arrêté après 30 s ; un appel d'API relance ce délai. */
+let aliveTimer = null;
+function keepAlive() {
+  aliveTimer ??= setInterval(() => {
+    if (jobs.size) return chrome.runtime.getPlatformInfo();
+    clearInterval(aliveTimer);
+    aliveTimer = null;
+  }, 20_000);
+}
+
+// ---------------------------------------------------------------- Installation
+
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.runtime.openOptionsPage();
+});
+
+async function updateBadge() {
+  const { enabled, keys, provider } = await getSettings();
+  const text = !keys[provider] ? '!' : enabled ? '' : 'II';
+  await chrome.action.setBadgeBackgroundColor({ color: keys[provider] ? '#6b7280' : '#b45309' });
+  await chrome.action.setBadgeText({ text });
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.settings) updateBadge();
+});
+updateBadge();
