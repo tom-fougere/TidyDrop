@@ -14,7 +14,7 @@ Fermer la fenêtre ne vaut pas refus : la proposition est appliquée à la fin d
 
 1. Ouvrez `chrome://extensions` et activez le **Mode développeur**.
 2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
-3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), puis **Tester la clé** et **Enregistrer**.
+3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), choisissez un modèle dans la liste de votre compte, puis **Enregistrer**.
 
 Si les options signalent que l'accès aux fichiers manque, activez « Autoriser l'accès aux URL de fichier » dans la page de l'extension. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
 

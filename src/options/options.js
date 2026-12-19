@@ -1,5 +1,5 @@
 import { readFolders } from '../lib/folders.js';
-import { listModels } from '../lib/providers.js';
+import { listModels, PROVIDERS } from '../lib/providers.js';
 import { DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
 
 const form = document.querySelector('#form');
@@ -13,18 +13,58 @@ const keys = { ...settings.keys };
 const models = { ...settings.models };
 let provider = settings.provider;
 
+const CHEAPEST = [DEFAULTS.models.claude, DEFAULTS.models.openai];
+
+function showModels(list) {
+  const selected = models[provider];
+  // Un modèle enregistré mais absent de la liste reste visible : on ne le change pas en silence.
+  const all = list.some((m) => m.id === selected) ? list : [{ id: selected, label: selected }, ...list];
+  f.model.replaceChildren(...all.map(({ id, label }) => new Option(
+    CHEAPEST.includes(id) ? `${label} (économique)` : label, id, false, id === selected,
+  )));
+}
+
+let request = 0;
+
+/** Charge les modèles du compte. Sans clé valide, la liste de base reste affichée. */
+async function loadModels() {
+  const out = $('#models-status');
+  const key = f.key.value.trim();
+  const current = ++request;
+  out.className = 'muted';
+  if (!key) {
+    out.textContent = 'Saisissez votre clé API pour voir tous les modèles de votre compte.';
+    return;
+  }
+  out.textContent = 'Chargement des modèles…';
+  try {
+    const list = await listModels(provider, key);
+    // Clé ou fournisseur changés entre-temps : cette réponse ne vaut plus.
+    if (current !== request) return;
+    showModels(list);
+    const known = list.some((m) => m.id === models[provider]);
+    out.className = known ? 'muted' : 'bad';
+    out.textContent = known
+      ? `Clé valide, ${list.length} modèles disponibles.`
+      : 'Clé valide, mais le modèle choisi n’est pas disponible pour ce compte. Choisissez-en un autre.';
+  } catch (error) {
+    if (current !== request) return;
+    out.className = 'bad';
+    out.textContent = error.message;
+  }
+}
+
 function showProvider() {
   f.provider.value = provider;
   f.key.value = keys[provider];
   f.key.placeholder = provider === 'claude' ? 'sk-ant-…' : 'sk-…';
-  f.model.value = models[provider];
-  $('#models').replaceChildren();
-  $('#test-result').textContent = '';
+  showModels(PROVIDERS[provider].models);
+  loadModels();
 }
 
 function keepProvider() {
   keys[provider] = f.key.value.trim();
-  models[provider] = f.model.value.trim() || DEFAULTS.models[provider];
+  models[provider] = f.model.value;
 }
 
 async function showFolders() {
@@ -57,28 +97,9 @@ form.addEventListener('input', () => { $('#saved').textContent = ''; });
 $('#open-details').addEventListener('click', () => {
   chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 });
-$('#test').addEventListener('click', async () => {
-  const out = $('#test-result');
-  out.className = '';
-  if (!f.key.value.trim()) {
-    out.className = 'bad';
-    out.textContent = 'Saisissez d’abord une clé API.';
-    return;
-  }
-  out.textContent = 'Test en cours…';
-  try {
-    const ids = await listModels(provider, f.key.value.trim());
-    $('#models').replaceChildren(...ids.map((id) => new Option('', id)));
-    const known = ids.includes(f.model.value.trim());
-    out.className = known ? '' : 'bad';
-    out.textContent = known
-      ? `Clé valide, ${ids.length} modèles disponibles.`
-      : `Clé valide, mais « ${f.model.value} » n’est pas dans la liste. Choisissez un autre modèle.`;
-  } catch (error) {
-    out.className = 'bad';
-    out.textContent = error.message;
-  }
-});
+f.model.addEventListener('change', () => { models[provider] = f.model.value; });
+f.key.addEventListener('change', loadModels);
+$('#refresh').addEventListener('click', loadModels);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
