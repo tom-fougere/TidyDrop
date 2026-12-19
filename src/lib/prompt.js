@@ -16,9 +16,9 @@ export function systemPrompt(namingRule) {
   return `Tu ranges les fichiers téléchargés par l'utilisateur : tu choisis un dossier et un nom.
 
 Dossier :
-- Reprends à l'identique un dossier de la liste fournie dès qu'il convient. Les premiers sont ceux déjà utilisés.
-- Tu peux y ajouter un sous-dossier seulement s'il aide vraiment à s'y retrouver (par exemple une année pour des factures).
-- Ne crée un nouveau dossier que si aucun ne convient : nom court, au pluriel, général.
+- « dossiers_existants » liste les dossiers présents sur le disque. Cherche d'abord parmi eux celui où l'utilisateur rangerait ce fichier, même si son nom n'est pas celui que tu aurais choisi. Prends le plus précis et recopie son chemin à l'identique.
+- Si aucun n'est pertinent, propose un nouveau dossier : nom court et général, qui resservira, dans le style des dossiers existants. Place-le dans un dossier existant si cela a du sens.
+- Ne force pas un fichier dans un dossier sans rapport, et ne crée pas de doublon d'un dossier existant.
 
 Nom :
 - Consigne de l'utilisateur : ${namingRule}
@@ -40,7 +40,7 @@ export function describeFile(file, folders) {
         site: file.host || undefined,
         titre_de_la_page: file.pageTitle || undefined,
       },
-      dossiers_disponibles: folders.slice(0, 120),
+      dossiers_existants: folders,
       date_du_jour: new Date().toISOString().slice(0, 10),
     },
     null,

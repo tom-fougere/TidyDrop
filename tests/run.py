@@ -26,11 +26,11 @@ if SHARD is None:
             for i in range(SHARDS)]
     sys.exit(any([run.wait() for run in runs]))
 WORK = tempfile.mkdtemp(prefix='run-', dir=TMP)
-DL = os.path.join(WORK, 'dl')
+DL = os.path.join(WORK, 'Downloads')
 PROFILE = os.path.join(WORK, 'profile')
 os.makedirs(DL)
 os.makedirs(os.path.join(PROFILE, 'Default'))
-json.dump({'download': {'default_directory': DL, 'prompt_for_download': False},
+json.dump({'download': {'default_directory': DL, 'prompt_for_download': bool(os.environ.get('TIDYDROP_ASK'))},
            'profile': {'default_content_setting_values': {'automatic_downloads': 1}}},
           open(os.path.join(PROFILE, 'Default', 'Preferences'), 'w'))
 
@@ -155,12 +155,23 @@ def files():
     return sorted(os.path.relpath(os.path.join(d, f), DL).replace('\\', '/') for d, _, fs in os.walk(DL) for f in fs)
 
 
+def folders(*names):
+    for name in names:
+        os.makedirs(os.path.join(DL, name))
+
+
+def status(env, session):
+    return env.c.ev(session, "(() => { const s = document.querySelector('.status'); return [s.textContent, s.classList.contains('new')]; })()")
+
+
 def click(env, session, selector):
     env.c.ev(session, f"document.querySelector('{selector}').click()")
 
 
 def expect(env, *names, wait=8):
     env.until(lambda: files() == sorted(names), wait)
+    # Chrome contrôle encore le fichier juste après l'avoir nommé.
+    env.until(lambda: not env.js("chrome.downloads.search({ state: 'in_progress' })"))
 
 
 # ------------------------------------------------------------------------ Tests
@@ -194,8 +205,54 @@ def test_valide_par_defaut_apres_10s(env):
     sent = json.dumps(call['body'], ensure_ascii=False)
     assert 'secret' not in sent and 'Espace client EDF' in sent, sent
     assert call['body']['model'] == 'claude-haiku-5-5' and call['headers']['x-api-key'] == 'cle-test'
-    assert env.js("chrome.storage.local.get('usedFolders')") == {'usedFolders': ['Factures']}
     env.until(lambda: not any('review.html' in t['url'] for t in env.targets()))
+
+
+def test_dossier_existant(env):
+    env.setup({'reply': {'folder': 'maison/factures énergie', 'name': 'EDF', 'reason': ''}})
+    folders('Maison/Factures énergie/2025', 'Photos été #1', 'Projet (a) "x"'.replace('"', "'"), '.cache', 'node_modules')
+    open(os.path.join(DL, 'fichier.txt'), 'w').close()
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    sent = json.loads(env.js('calls[0].body.messages[0].content[0].text'))['dossiers_existants']
+    assert sent == ['Maison', 'Photos été #1', "Projet (a) 'x'", 'Maison/Factures énergie', 'Maison/Factures énergie/2025'], sent
+    assert status(env, session) == ['Dossier existant', False], status(env, session)
+    env.shot(session, 'dossier-existant')
+    click(env, session, '.accept')
+    expect(env, 'Maison/Factures énergie/EDF.pdf', 'fichier.txt')
+
+
+def test_nouveau_dossier_annonce(env):
+    env.setup({'reply': {'folder': 'Recettes', 'name': 'Tarte', 'reason': 'Recette de cuisine'}})
+    folders('Factures', 'Photos')
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    assert status(env, session) == ['Nouveau dossier, créé dans Téléchargements', True], status(env, session)
+    env.shot(session, 'nouveau-dossier')
+    for typed, text in (('factures/2027', ['Nouveau dossier, créé dans « Factures »', True]), ('PHOTOS', ['Dossier existant', False]),
+                        ('', ['Directement dans Téléchargements', False])):
+        env.c.ev(session, f"(() => {{ const i = document.querySelector('form').elements.folder; i.value = {json.dumps(typed)}; i.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()")
+        assert status(env, session) == text, (typed, status(env, session))
+    env.c.ev(session, "document.querySelector('form').elements.folder.value = 'factures/2027'; 1")
+    click(env, session, '.accept')
+    expect(env, 'Factures/2027/Tarte.pdf')
+
+
+def test_telechargements_deplace(env):
+    """Un ancien emplacement mémorisé mais disparu est retrouvé tout seul."""
+    env.setup()
+    folders('Factures')
+    env.js("chrome.storage.local.set({ downloadsRoot: 'C:\\\\n-existe-pas' })")
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    assert status(env, session) == ['Dossier existant', False], status(env, session)
+    click(env, session, '.accept')
+    expect(env, 'Factures/Facture EDF mars 2026.pdf')
+    time.sleep(.3)
+    assert env.js("chrome.storage.local.get('downloadsRoot')")['downloadsRoot'] == DL
 
 
 def test_valider_tout_de_suite(env):
@@ -425,7 +482,8 @@ def test_dialogue_windows(env):
 
 
 def test_pages(env):
-    env.setup(usedFolders=['Factures'])
+    env.setup()
+    folders('Factures/2026', 'Photos')
     for page in ('options/options', 'popup/popup'):
         tid = env.c.call('Target.createTarget', url=f'chrome-extension://{env.ext}/src/{page}.html')['targetId']
         session = env.c.call('Target.attachToTarget', targetId=tid, flatten=True)['sessionId']
@@ -434,11 +492,11 @@ def test_pages(env):
         if 'options' in page:
             env.c.ev(session, """(() => { const f = document.querySelector('form').elements;
               f.excludedSites.value = 'https://www.MaBanque.fr/compte'; f.excludedExtensions.value = '.ISO, torrent';
-              f.categories.value = 'A/B\\n../C'; document.querySelector('form').requestSubmit(); })()""")
+              document.querySelector('form').requestSubmit(); })()""")
             time.sleep(.5)
             saved = env.js("chrome.storage.local.get('settings')")['settings']
             assert saved['excludedSites'] == ['mabanque.fr'] and saved['excludedExtensions'] == ['iso', 'torrent'], saved
-            assert saved['categories'] == ['A/B', 'C'] and saved['keys']['claude'] == 'cle-test', saved
+            assert saved['keys']['claude'] == 'cle-test', saved
         env.c.call('Target.closeTarget', targetId=tid)
 
 

@@ -1,12 +1,11 @@
 import { contentKind, isReadableSize, readContent } from './lib/content.js';
+import { learnRoot, PROBE_NAME, PROBE_URL, readFolders, resolveFolder } from './lib/folders.js';
 import {
-  basename, cleanFolder, cleanStem, hostOf, isExcluded, joinPath, publicUrl, splitExtension,
+  basename, cleanStem, hostOf, isExcluded, joinPath, publicUrl, splitExtension,
 } from './lib/paths.js';
 import { describeFile, systemPrompt } from './lib/prompt.js';
 import { classify } from './lib/providers.js';
-import {
-  addHistory, canonicalFolder, getSettings, getUsedFolders, mergeFolders, rememberFolder,
-} from './lib/settings.js';
+import { addHistory, getSettings } from './lib/settings.js';
 import { destinations, notify, scheduleMove } from './moves.js';
 
 const COUNTDOWN_MS = 10_000;
@@ -16,6 +15,8 @@ const LLM_TIMEOUT_MS = 25_000;
 
 /** Propositions en cours, par identifiant de téléchargement. */
 const jobs = new Map();
+/** Dossier relatif où Chrome vient d'être envoyé, par identifiant de téléchargement. */
+const placed = new Map();
 const ports = new Set();
 let windowId = null;
 let windowOpening = null;
@@ -25,6 +26,10 @@ let windowOpening = null;
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   if (destinations.has(item.url)) {
     suggest(destinations.get(item.url));
+    return false;
+  }
+  if (item.url === PROBE_URL) {
+    suggest({ filename: PROBE_NAME, conflictAction: 'uniquify' });
     return false;
   }
   if (item.byExtensionId || item.incognito) {
@@ -63,7 +68,7 @@ async function intercept(item, suggest, deadline) {
     folder: '',
     name: stem,
     reason: '',
-    isNewFolder: false,
+    folders: [],
     expiresAt: null,
     suggest,
     limitTimer: setTimeout(() => land(job), deadline - Date.now()),
@@ -98,21 +103,20 @@ function land(job) {
 
 async function analyze(job, settings, pageTitle) {
   try {
-    const known = mergeFolders(await getUsedFolders(), settings.categories);
+    job.folders = (await readFolders()).folders;
     const attachment = await loadAttachment(job, settings);
     if (!jobs.has(job.id)) return;
     const result = await classify(settings.provider, {
       key: settings.keys[settings.provider],
       model: settings.models[settings.provider],
       system: systemPrompt(settings.namingRule),
-      text: describeFile({ ...job, pageTitle }, known),
+      text: describeFile({ ...job, pageTitle }, job.folders),
       attachment,
       signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     });
-    job.folder = canonicalFolder(cleanFolder(result.folder), known);
+    job.folder = resolveFolder(result.folder, job.folders).folder;
     job.name = cleanStem(result.name, job.extension, job.stem);
     job.reason = result.reason.slice(0, 160);
-    job.isNewFolder = Boolean(job.folder) && !known.includes(job.folder);
     job.status = 'ready';
   } catch (error) {
     // Sans proposition, le choix par défaut est le fichier d'origine dans Téléchargements.
@@ -160,8 +164,7 @@ function close(job) {
 
 async function accept(job, rawFolder, rawName) {
   close(job);
-  const known = mergeFolders(await getUsedFolders(), (await getSettings()).categories);
-  const folder = canonicalFolder(cleanFolder(rawFolder), known);
+  const { folder } = resolveFolder(rawFolder, job.folders);
   const filename = cleanStem(rawName, job.extension, job.stem) + job.extension;
   if (!folder && filename === job.original) return land(job);
 
@@ -170,9 +173,9 @@ async function accept(job, rawFolder, rawName) {
     return;
   }
   clearTimeout(job.limitTimer);
+  placed.set(job.id, folder);
   job.suggest({ filename: joinPath(folder, filename), conflictAction: 'uniquify' });
   job.suggest = null;
-  await rememberFolder(folder);
   await addHistory({ from: job.original, to: joinPath(folder, filename) });
 }
 
@@ -189,6 +192,10 @@ async function saveAs(job, rawName) {
 }
 
 chrome.downloads.onChanged.addListener((delta) => {
+  if (delta.filename?.current && placed.has(delta.id)) {
+    learnRoot(delta.filename.current, placed.get(delta.id));
+    placed.delete(delta.id);
+  }
   const job = jobs.get(delta.id);
   if (job && delta.state?.current === 'interrupted') {
     close(job);
@@ -199,8 +206,8 @@ chrome.downloads.onChanged.addListener((delta) => {
 // --------------------------------------------------------------------- Fenêtre
 
 function view(job) {
-  const { id, original, extension, host, status, folder, name, reason, isNewFolder, expiresAt } = job;
-  return { id, original, extension, host, status, folder, name, reason, isNewFolder, expiresAt };
+  const { id, original, extension, host, status, folder, name, reason, folders, expiresAt } = job;
+  return { id, original, extension, host, status, folder, name, reason, folders, expiresAt };
 }
 
 function broadcast() {

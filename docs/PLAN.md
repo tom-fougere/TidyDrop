@@ -14,14 +14,15 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 | Refus | Téléchargements, nom d'origine | Utilisateur |
 | « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
 | Nom | TidyDrop | Utilisateur |
-| Classement | Catégories modifiables, nouveau dossier si rien ne convient | Par défaut, à confirmer |
+| Classement | Dossier existant le plus pertinent, lu sur le disque ; sinon nouveau dossier, annoncé comme tel | Utilisateur |
 | Nommage | Lisible en français, consigne modifiable | Par défaut, à confirmer |
 | Périmètre | Tous les fichiers, avec exclusions et pause | Par défaut, à confirmer |
 | Diffusion | Usage personnel (mode développeur) | Par défaut, à confirmer |
 
 ## Contraintes de Chrome
 
-- Une extension ne peut écrire automatiquement que sous Téléchargements, et ne peut pas lister les dossiers du disque. TidyDrop mémorise donc ceux qu'elle utilise.
+- Une extension ne peut écrire automatiquement que sous Téléchargements.
+- Aucune API ne liste les dossiers. Avec l'accès aux URL de fichier, `fetch('file:///dossier/')` renvoie toutefois la page d'index de Chrome, que `src/lib/folders.js` analyse.
 - `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
 - Pour une source `file://`, Chrome ignore le nom et le dossier demandés : la copie passe donc par une URL `blob:`.
 - `suggest()` ne sait pas ouvrir « Enregistrer sous ».

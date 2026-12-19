@@ -2,7 +2,7 @@
 
 Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
 
-À chaque téléchargement, une petite fenêtre propose un dossier et un nom. Sans réaction sous 10 s, la proposition est appliquée. Vous pouvez aussi :
+À chaque téléchargement, TidyDrop lit les dossiers présents dans Téléchargements et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». Sans réaction sous 10 s, la proposition est appliquée. Vous pouvez aussi :
 
 - **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
 - **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
@@ -16,11 +16,11 @@ Fermer la fenêtre ne vaut pas refus : la proposition est appliquée à la fin d
 2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
 3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), puis **Tester la clé** et **Enregistrer**.
 
-Si les options signalent que l'accès aux fichiers manque, activez « Autoriser l'accès aux URL de fichier » dans la page de l'extension. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois.
+Si les options signalent que l'accès aux fichiers manque, activez « Autoriser l'accès aux URL de fichier » dans la page de l'extension. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
 
 ## Ce qui est envoyé au LLM
 
-Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et liste de vos dossiers TidyDrop. Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
 
 Rien n'est envoyé pour les sites et extensions exclus, en pause ou en navigation privée. La clé API est enregistrée sans chiffrement dans le profil Chrome.
 

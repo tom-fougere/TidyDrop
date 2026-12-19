@@ -12,6 +12,7 @@ textarea { resize: vertical; }
 fieldset { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
 legend { padding: 0 0 6px; }
 fieldset:disabled { opacity: .55; }
+.fields p { margin: 0; overflow-wrap: anywhere; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
 .warning { padding: 12px 14px; border-radius: 8px; background: var(--amber-bg); color: var(--amber-text); }
 .warning button { display: block; margin-top: 8px; color: var(--text); white-space: normal; }

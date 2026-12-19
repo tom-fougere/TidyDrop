@@ -7,7 +7,8 @@ p { margin: 0; }
 .proposal { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; }
 label > span:first-child { font-size: 12.5px; color: var(--muted); }
-.new { margin-left: 4px; padding: 1px 7px; border-radius: 4px; background: var(--amber-bg); color: var(--amber-text); font-weight: 600; }
+.status { justify-self: start; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.status.new { padding: 3px 9px; border-radius: 5px; background: var(--amber-bg); color: var(--amber-text); font-weight: 600; }
 .name { display: flex; align-items: center; gap: 6px; }
 .reason { font-size: 12.5px; overflow-wrap: anywhere; }
 .error .reason { color: var(--danger); }
