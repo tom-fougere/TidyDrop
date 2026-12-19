@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="review.css">
 <div id="home" hidden>
   <header class="bar">
-    <h1>TidyDrop</h1>
+    <p id="state" role="status"><span class="dot"></span><span id="state-text"></span></p>
     <button id="pause" class="icon" aria-pressed="false">
       <svg class="when-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3v10M10.5 3v10" stroke-width="2.4"/></svg>
       <svg class="when-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
@@ -17,13 +17,14 @@
     </button>
   </header>
   <p id="no-key" hidden>Ajoutez une clé API dans les options pour commencer.</p>
-  <p id="paused" hidden>En pause : vos téléchargements ne sont pas rangés.</p>
-  <button id="open-downloads" class="with-icon" title="Ouvrir le dossier Téléchargements">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 4.2v8a1 1 0 0 0 1 1h10.4a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8L6.5 3.2H2.8a1 1 0 0 0-1 1z"/></svg>
-    Téléchargements
-  </button>
   <section>
-    <h2>Derniers téléchargements</h2>
+    <div class="section-head">
+      <h2>Derniers téléchargements</h2>
+      <button id="open-downloads" class="link" title="Ouvrir le dossier Téléchargements">
+        Téléchargements
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3.5H2.5V4H6"/></svg>
+      </button>
+    </div>
     <p id="empty" class="muted" hidden>Vos prochains téléchargements apparaîtront ici.</p>
     <ol id="latest"></ol>
   </section>

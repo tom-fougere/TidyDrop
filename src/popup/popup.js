@@ -9,7 +9,8 @@ function showPause(enabled) {
   $('#pause').title = enabled ? 'Mettre en pause' : 'Reprendre le rangement';
   $('#pause').setAttribute('aria-label', $('#pause').title);
   $('#pause').setAttribute('aria-pressed', String(!enabled));
-  $('#paused').hidden = enabled;
+  $('#state').classList.toggle('off', !enabled);
+  $('#state-text').textContent = enabled ? 'Rangement actif' : 'En pause';
 }
 let enabled = settings.enabled;
 showPause(enabled);
