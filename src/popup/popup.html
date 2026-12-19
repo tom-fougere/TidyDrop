@@ -4,13 +4,17 @@
 <title>TidyDrop</title>
 <link rel="stylesheet" href="../theme.css">
 <link rel="stylesheet" href="popup.css">
-<header>
-  <label><input type="checkbox" id="enabled"> Ranger mes téléchargements</label>
-  <button id="options">Options</button>
-</header>
+<label><input type="checkbox" id="enabled"> Ranger mes téléchargements</label>
 <p id="no-key" hidden>Ajoutez une clé API dans les options pour commencer.</p>
-<h2>Derniers fichiers rangés</h2>
-<p id="empty" class="muted" hidden>Vos prochains fichiers rangés apparaîtront ici.</p>
-<ol id="history"></ol>
+<button id="last-folder" hidden><span class="muted">Dossier du dernier fichier</span><span id="last-name"></span><span class="open">Ouvrir</span></button>
+<section>
+  <h2>Derniers téléchargements</h2>
+  <p id="empty" class="muted" hidden>Vos prochains téléchargements apparaîtront ici.</p>
+  <ol id="latest"></ol>
+</section>
+<footer>
+  <button id="sort" class="primary">Trier les fichiers existants</button>
+  <button id="options">Options</button>
+</footer>
 <script type="module" src="popup.js"></script>
 </html>
