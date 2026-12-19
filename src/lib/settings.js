@@ -28,6 +28,7 @@ export async function saveSettings(patch) {
 
 const HISTORY_SIZE = 30;
 
+/** entry : { id: identifiant Chrome, from: nom d'origine, to: chemin final } */
 export async function addHistory(entry) {
   const { history = [] } = await chrome.storage.local.get('history');
   await chrome.storage.local.set({

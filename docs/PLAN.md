@@ -25,6 +25,8 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 - Aucune API ne liste les dossiers. Avec l'accès aux URL de fichier, `fetch('file:///dossier/')` renvoie toutefois la page d'index de Chrome, que `src/lib/folders.js` analyse.
 - `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
 - Pour une source `file://`, Chrome ignore le nom et le dossier demandés : la copie passe donc par une URL `blob:`.
+- Chrome ne supprime que les fichiers de son historique. Pour trier les autres, `src/sort/move-existing.js` les réenregistre par-dessus eux-mêmes, une fois la copie rangée vérifiée.
+- Chrome refuse d'écrire des raccourcis (`.lnk`, `.url`) : un dossier « 0. Récent » demanderait un programme compagnon.
 - `suggest()` ne sait pas ouvrir « Enregistrer sous ».
 
 ## Fonctionnement

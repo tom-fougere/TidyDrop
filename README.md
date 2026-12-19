@@ -10,6 +10,12 @@ Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenA
 
 Fermer la fenêtre ne vaut pas refus : la proposition est appliquée à la fin du compte à rebours.
 
+## Mini-page
+
+Un clic sur l'icône de TidyDrop montre le dossier du dernier fichier téléchargé, avec un bouton pour l'ouvrir, et les 3 derniers téléchargements. On y trouve aussi la mise en pause, les options et le tri.
+
+**Trier les fichiers existants** ouvre une page qui liste les fichiers posés directement dans Téléchargements, sans toucher aux sous-dossiers. Après l'analyse, vous vérifiez chaque dossier et chaque nom, puis lancez le rangement. Les raccourcis, les fichiers de plus de 1 Go et vos exclusions sont laissés en place. Les fichiers déplacés prennent la date du jour, car Chrome les réenregistre.
+
 ## Installation
 
 1. Ouvrez `chrome://extensions` et activez le **Mode développeur**.
@@ -20,7 +26,7 @@ Si les options signalent que l'accès aux fichiers manque, activez « Autoriser 
 
 ## Ce qui est envoyé au LLM
 
-Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers, sauf ceux que vous faites analyser avec **Trier les fichiers existants**). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
 
 Rien n'est envoyé pour les sites et extensions exclus, en pause ou en navigation privée. La clé API est enregistrée sans chiffrement dans le profil Chrome.
 

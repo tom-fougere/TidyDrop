@@ -47,6 +47,14 @@ export function scheduleMove(move) {
   });
 }
 
+// La page de tri enregistre elle-même ses copies, mais seul le service worker peut leur donner un dossier.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message.target !== 'background') return;
+  if (message.destination) destinations.set(message.url, message.destination);
+  else destinations.delete(message.url);
+  reply(true);
+});
+
 chrome.downloads.onChanged.addListener((delta) => {
   if (delta.state) serialized(async () => advance(await find(delta.id), delta.id));
 });
@@ -129,6 +137,7 @@ async function finishCopy(move, copy) {
     notify(`« ${move.filename} » est rangé, mais l’original n’a pas pu être supprimé de Téléchargements.`);
   }
   await addHistory({
+    id: copy.id,
     from: move.original,
     to: move.saveAs ? copy.filename : [move.folder, basename(copy.filename)].filter(Boolean).join('/'),
   });

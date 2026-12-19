@@ -110,6 +110,7 @@ class Env:
     def setup(self, mock=None, **settings):
         self.js(f"""(async () => {{
           await chrome.storage.local.clear();
+          await chrome.downloads.erase({{}});
           await chrome.storage.local.set({{ settings: {json.dumps({**BASE, **settings})} }});
           self.calls = [];
           Object.assign(self.mock, {{ delay: 0, status: 200, reply: {{ folder: 'Factures', name: 'Facture EDF mars 2026', reason: 'Facture EDF' }} }}, {json.dumps(mock or {})});
@@ -145,7 +146,8 @@ class Env:
             .map(({ id, url, filename, state, error, danger, fileSize }) => ({ id, url, filename, state, error, danger, fileSize })) }))()""")
 
     def shot(self, session, name):
-        size = (424, 400) if 'review' in self.c.ev(session, 'location.href') else (1000, 1500)
+        url = self.c.ev(session, 'location.href')
+        size = (424, 400) if 'review' in url else (340, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
         self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
         data = self.c.call('Page.captureScreenshot', session, format='png')['data']
         open(os.path.join(SHOTS, name + '.png'), 'wb').write(base64.b64decode(data))
@@ -517,6 +519,109 @@ def test_liste_des_modeles(env):
     env.c.call('Target.closeTarget', targetId=tid)
 
 
+def open_page(env, path, script=''):
+    tid = env.c.call('Target.createTarget', url='about:blank')['targetId']
+    page = env.c.call('Target.attachToTarget', targetId=tid, flatten=True)['sessionId']
+    env.c.call('Page.enable', page)
+    if script:
+        env.c.call('Page.addScriptToEvaluateOnNewDocument', page, source=script)
+    env.c.call('Page.navigate', page, url=f'chrome-extension://{env.ext}/src/{path}')
+    return tid, page
+
+
+def test_trier_existants(env):
+    env.setup(excludedExtensions=['iso'], enabled=False)
+    env.download('connu.pdf')  # connu de Chrome ; les suivants viennent d'un autre programme
+    expect(env, 'connu.pdf')
+    folders('Factures')
+    content = {'fac 1.pdf': b'un', 'fac 2.pdf': b'deux', 'Été #1 100%.docx': b'trois', 'garder.txt': b'quatre',
+               'image.iso': b'cinq', 'x.lnk': b'six', 'oubli.txt': b'sept'}
+    for name, data in content.items():
+        open(os.path.join(DL, name), 'wb').write(data)
+    tid, page = open_page(env, 'sort/sort.html', """
+      const real = window.fetch; window.calls = [];
+      window.fetch = async (url, init) => {
+        if (!String(url).startsWith('https://api.')) return real(url, init);
+        const sent = JSON.parse(JSON.parse(init.body).messages[0].content[0].text); calls.push(sent);
+        const fichiers = sent.fichiers.filter((f) => f.nom !== 'oubli.txt').map((f) => ({ numero: f.numero,
+          folder: f.nom.endsWith('.pdf') ? 'factures' : 'Voyages/Grèce', name: f.nom.startsWith('fac') ? 'Facture' : 'Rangé ' + f.nom }));
+        return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ fichiers }) }] }));
+      };""")
+    q = lambda js: env.c.ev(page, js)
+    env.until(lambda: q("document.querySelector('#analyze')?.textContent") == 'Analyser 6 fichiers')
+    env.shot(page, 'tri-debut')
+    assert q('calls.length') == 0
+    q("document.querySelector('#analyze').click()")
+    env.until(lambda: q("document.querySelector('#apply').textContent") == 'Ranger 5 fichiers' and not q("document.querySelector('#apply').disabled"))
+    sent = q('calls[0]')
+    assert sent['dossiers_existants'] == ['Factures'] and 'image.iso' not in str(sent), sent
+    assert next(f for f in sent['fichiers'] if f['nom'] == 'connu.pdf')['site'] == '127.0.0.1', sent
+    q("""[...document.querySelectorAll('#rows tr')].find((r) => r.textContent.includes('garder.txt')).querySelector('.pick input').click()""")
+    env.shot(page, 'tri-propositions')
+    assert len(files()) == 8, files()
+    q("document.querySelector('#apply').click()")
+    expect(env, 'Factures/Facture.pdf', 'Factures/Facture (1).pdf', 'Factures/Rangé connu.pdf',
+           'Voyages/Grèce/Rangé Été #1 100%.docx', 'garder.txt', 'image.iso', 'x.lnk', 'oubli.txt', wait=15)
+    env.until(lambda: q("document.querySelector('#intro').textContent") == '4 fichiers rangés.')
+    env.shot(page, 'tri-fin')
+    read = lambda name: open(os.path.join(DL, name), 'rb').read()
+    assert read('Factures/Facture.pdf') == b'un' and read('Factures/Facture (1).pdf') == b'deux'
+    assert read('Voyages/Grèce/Rangé Été #1 100%.docx') == b'trois'
+    assert env.js("chrome.downloads.search({ filenameRegex: 'Factures|Voyages|fac ' })") == []
+    env.c.call('Target.closeTarget', targetId=tid)
+
+
+def test_trier_echecs(env):
+    """LLM en panne : rien ne bouge. Copie impossible : l'original reste."""
+    env.setup()
+    open(os.path.join(DL, 'a.pdf'), 'wb').write(b'un')
+    reply = lambda status: """const real = window.fetch; window.fetch = async (u, i) => String(u).startsWith('https://api.')
+      ? new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"fichiers":[{"numero":1,"folder":"X","name":"b"}]}' }] }), { status: %d })
+      : real(u, i);""" % status
+    tid, page = open_page(env, 'sort/sort.html', reply(429))
+    q = lambda js: env.c.ev(page, js)
+    visible = lambda sel: q(f"(() => {{ const b = document.querySelector('{sel}'); return !!b && !b.hidden && !b.disabled; }})()")
+    env.until(lambda: visible('#analyze'))
+    q("document.querySelector('#analyze').click()")
+    env.until(lambda: 'Limite' in q("document.querySelector('#message').textContent"))
+    assert not visible('#apply') and visible('#analyze') and files() == ['a.pdf']
+    env.c.call('Target.closeTarget', targetId=tid)
+    tid, page = open_page(env, 'sort/sort.html', reply(200) + "chrome.downloads.download = async () => { throw new Error('disque plein'); };")
+    env.until(lambda: visible('#analyze'))
+    q("document.querySelector('#analyze').click()")
+    env.until(lambda: visible('#apply'))
+    q("document.querySelector('#apply').click()")
+    env.until(lambda: 'disque plein' in q("document.querySelector('#rows').textContent"))
+    assert files() == ['a.pdf'], files()
+    env.c.call('Target.closeTarget', targetId=tid)
+
+
+def test_mini_page(env):
+    env.setup()
+    for i, name in enumerate(('un.pdf', 'deux.pdf', 'trois.pdf', 'quatre.pdf')):
+        env.download(name)
+        session = env.review()
+        env.ready(session)
+        click(env, session, '.accept' if name == 'trois.pdf' else '.refuse')
+        env.until(lambda: len(files()) == i + 1 and not env.js("chrome.downloads.search({ state: 'in_progress' })"))
+        env.until(lambda: not any('review.html' in t['url'] for t in env.targets()))
+    tid, page = open_page(env, 'popup/popup.html')
+    q = lambda js: env.c.ev(page, js)
+    shown = lambda: q("[...document.querySelectorAll('#latest li')].map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent))")
+    env.until(lambda: len(shown()) == 3)
+    assert shown() == [['quatre.pdf', 'Téléchargements'], ['Facture EDF mars 2026.pdf', 'Factures', 'Avant : trois.pdf'],
+                       ['deux.pdf', 'Téléchargements']], shown()
+    env.shot(page, 'mini-page')
+    assert q("document.querySelector('#last-name').textContent") == 'Téléchargements'
+    q("chrome.downloads.show = (id) => { window.opened = id; }; document.querySelector('#last-folder').click()")
+    assert env.js(f"chrome.downloads.search({{ id: {q('window.opened')} }}).then((r) => r[0].filename)").endswith('quatre.pdf')
+    q("document.querySelector('#sort').click()")
+    env.until(lambda: any('sort/sort.html' in t['url'] for t in env.targets()))
+    for t in env.targets():
+        if 'sort/sort.html' in t['url'] or 'popup/popup.html' in t['url']:
+            env.c.call('Target.closeTarget', targetId=t['targetId'])
+
+
 def test_pages(env):
     env.setup()
     folders('Factures/2026', 'Photos')
@@ -546,7 +651,7 @@ try:
             print('OK   ', name, flush=True)
         except Exception as error:
             failed += 1
-            print('ÉCHEC', name, '\n     ', ''.join(traceback.format_exception_only(type(error), error)).strip(), flush=True)
+            print('ÉCHEC', name, '\n     ', ''.join(traceback.format_exception(error, value=error, tb=error.__traceback__)[-2:]).strip(), flush=True)
         time.sleep(1)
 finally:
     chrome.terminate()
