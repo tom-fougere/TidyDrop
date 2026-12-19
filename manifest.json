@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "TidyDrop",
+  "version": "0.1.0",
+  "description": "Range et renomme vos téléchargements avec Claude ou OpenAI, sous votre contrôle.",
+  "minimum_chrome_version": "120",
+  "permissions": ["downloads", "storage", "tabs", "notifications"],
+  "host_permissions": [
+    "https://api.anthropic.com/*",
+    "https://api.openai.com/*",
+    "file:///*"
+  ],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": { "default_popup": "src/popup/popup.html", "default_title": "TidyDrop" },
+  "options_ui": { "page": "src/options/options.html", "open_in_tab": true },
+  "icons": { "16": "src/icons/16.png", "48": "src/icons/48.png", "128": "src/icons/128.png" }
+}
