@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>TidyDrop</title>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="popup.css">
+<header>
+  <label><input type="checkbox" id="enabled"> Ranger mes téléchargements</label>
+  <button id="options">Options</button>
+</header>
+<p id="no-key" hidden>Ajoutez une clé API dans les options pour commencer.</p>
+<h2>Derniers fichiers rangés</h2>
+<p id="empty" class="muted" hidden>Vos prochains fichiers rangés apparaîtront ici.</p>
+<ol id="history"></ol>
+<script type="module" src="popup.js"></script>
+</html>
