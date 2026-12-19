@@ -6,9 +6,15 @@
 <link rel="stylesheet" href="popup.css">
 <link rel="stylesheet" href="review.css">
 <div id="home" hidden>
-  <label><input type="checkbox" id="enabled"> Ranger mes téléchargements</label>
   <p id="no-key" hidden>Ajoutez une clé API dans les options pour commencer.</p>
-  <button id="last-folder" hidden><span class="muted">Dossier du dernier fichier</span><span id="last-name"></span><span class="open">Ouvrir</span></button>
+  <p id="paused" hidden>En pause : vos téléchargements ne sont pas rangés.</p>
+  <div class="bar">
+    <button id="open-downloads">Ouvrir le dossier Téléchargements</button>
+    <button id="pause" aria-pressed="false">
+      <svg class="when-on" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx=".8"/><rect x="9.5" y="2.5" width="3" height="11" rx=".8"/></svg>
+      <svg class="when-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z"/></svg>
+    </button>
+  </div>
   <section>
     <h2>Derniers téléchargements</h2>
     <p id="empty" class="muted" hidden>Vos prochains téléchargements apparaîtront ici.</p>

@@ -42,10 +42,12 @@ Dossier :
 - « dossiers_existants » liste les dossiers présents sur le disque. Cherche d'abord parmi eux celui où l'utilisateur rangerait ce fichier, même si son nom n'est pas celui que tu aurais choisi. Prends le plus précis et recopie son chemin à l'identique.
 - Si aucun n'est pertinent, propose un nouveau dossier en suivant cette consigne de l'utilisateur, qui ne concerne que les dossiers à créer : ${folderRule}
 - Ne force pas un fichier dans un dossier sans rapport, et ne crée pas de doublon d'un dossier existant.
+- Un dossier que tu crées ne contient jamais de date, ni d'année.
 
 Nom :
 - Consigne de l'utilisateur : ${namingRule}
-- N'invente rien. N'ajoute une date, un émetteur ou un numéro que s'il figure dans les informations reçues.
+- N'invente rien. N'ajoute une date, un émetteur ou un numéro que s'il figure dans les informations reçues. « date_du_jour » sert à comprendre une date incomplète, pas à dater le fichier.
+- Si le nom comporte une date, mets-la tout au début, au format AAAAMMJJ, puis un espace : « 20261219 Facture EDF ». Sans le jour, écris AAAAMM ; sans le mois, AAAA. Ne la répète pas plus loin dans le nom.
 - Garde les numéros de version des logiciels. Si le nom actuel est déjà clair, conserve-le.
 - N'écris pas l'extension.
 

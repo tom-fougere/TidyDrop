@@ -10,9 +10,13 @@ Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenA
 
 Chrome ferme la mini-page dès que vous cliquez ailleurs. Cela ne vaut pas refus : la proposition, avec vos corrections, est appliquée à la fin du compte à rebours. D'ici là, l'icône affiche le nombre de fichiers en attente et un clic rouvre la proposition. Si Chrome ne peut pas ouvrir la mini-page, une petite fenêtre la remplace.
 
+## Noms
+
+Quand le nom comporte une date, elle est placée en tête au format AAAAMMJJ, par exemple « 20261219 Facture EDF » (AAAAMM ou AAAA si le jour ou le mois manque). Les dossiers créés ne contiennent jamais de date.
+
 ## Mini-page
 
-Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre le dossier du dernier fichier téléchargé, avec un bouton pour l'ouvrir, et les 3 derniers téléchargements. On y trouve aussi la mise en pause, les options et le tri.
+Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre un bouton pour ouvrir le dossier Téléchargements et les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). On y trouve aussi le tri, les options et le bouton ⏸ de mise en pause.
 
 **Trier les fichiers existants** ouvre une page qui liste les fichiers posés directement dans Téléchargements, sans toucher aux sous-dossiers. Après l'analyse, vous vérifiez chaque dossier et chaque nom, puis lancez le rangement. Les raccourcis, les fichiers de plus de 1 Go et vos exclusions sont laissés en place. Les fichiers déplacés prennent la date du jour, car Chrome les réenregistre.
 
