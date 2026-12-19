@@ -202,6 +202,16 @@ function view(job) {
 function broadcast() {
   const message = { jobs: [...jobs.values()].map(view), countdown: COUNTDOWN_MS };
   for (const port of ports) port.postMessage(message);
+  if (!jobs.size) closeWindow();
+}
+
+// Fermée d'ici et non par la page : un téléchargement qui arrive au même instant
+// rouvre ainsi une fenêtre au lieu de viser celle qui disparaît.
+function closeWindow() {
+  if (windowId === null) return;
+  const id = windowId;
+  windowId = null;
+  chrome.windows.remove(id).catch(() => {});
 }
 
 function openWindow() {
@@ -230,6 +240,7 @@ async function createOrFocus() {
       ...(base?.width > width && { left: base.left + base.width - width - 24, top: base.top + 72 }),
     });
     windowId = win.id;
+    if (!jobs.size) closeWindow();
   } catch (error) {
     // Sans fenêtre, rien ne doit être renommé à l'insu de l'utilisateur.
     console.error('TidyDrop', error);
