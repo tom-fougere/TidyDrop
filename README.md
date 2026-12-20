@@ -26,15 +26,15 @@ TidyDrop retient chaque dossier où il range un fichier, et le propose de nouvea
 
 1. Ouvrez `chrome://extensions` et activez le **Mode développeur**.
 2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
-3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), choisissez un modèle dans la liste de votre compte, puis **Enregistrer**.
+3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), choisissez un modèle dans la liste de votre compte, cochez l'accord sous « Données envoyées », puis **Enregistrer**.
 
 Facultatif : « Autoriser l'accès aux URL de fichier », dans la page de l'extension, permet de voir tous vos dossiers, de lire le contenu des fichiers et de ranger un fichier validé après 15 s ou « Enregistré sous… ». Sans lui, ces fichiers restent dans Téléchargements. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
 
 ## Ce qui est envoyé au LLM
 
-Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers mémorisés ou présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+Nom du fichier, type, taille, adresse sans ses paramètres et noms des dossiers mémorisés ou présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
 
-Rien n'est envoyé pour les sites et extensions exclus, en pause ou en navigation privée. La clé API est enregistrée sans chiffrement dans le profil Chrome.
+Rien n'est envoyé avant d'avoir coché l'accord dans les options, ni pour les sites et extensions exclus, en pause ou en navigation privée. Rien n'est envoyé à l'auteur de TidyDrop. La clé API est enregistrée sans chiffrement dans le profil Chrome. Détails dans la [politique de confidentialité](PRIVACY.md).
 
 ## Limites
 
@@ -50,6 +50,13 @@ JavaScript sans dépendance ni étape de build. Fonctionnement détaillé dans [
 ```
 python tests/run.py                          # vrai Chrome sans affichage, faux LLM
 HEADED=1 ONLY=dialogue python tests/run.py   # vraie mini-page et vraie boîte « Enregistrer sous » (Windows)
+```
+
+Publication sur le Chrome Web Store : textes, justifications et étapes dans [store/FICHE.md](store/FICHE.md).
+
+```
+python tools/store-images.py   # captures et vignettes du store (store/images), faux site et faux LLM
+python tools/package.py        # dist/tidydrop-<version>.zip, à envoyer sur le store
 ```
 
 `main` reste installable. Chaque évolution passe par une branche `feat/…` ou `fix/…`.

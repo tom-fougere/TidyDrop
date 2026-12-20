@@ -82,7 +82,7 @@ MOCK = """
   };
 })()
 """
-BASE = {'keys': {'claude': 'cle-test', 'openai': 'cle-test-2'}}
+BASE = {'keys': {'claude': 'cle-test', 'openai': 'cle-test-2'}, 'consent': {'claude': True, 'openai': True}}
 
 
 class Env:
@@ -263,7 +263,8 @@ def test_valide_par_defaut_apres_10s(env):
     assert 9 < time.time() - start < 12.5, time.time() - start
     call = env.js('calls[0]')
     sent = json.dumps(call['body'], ensure_ascii=False)
-    assert 'secret' not in sent and 'Espace client EDF' in sent, sent
+    # Ni les paramètres de l'adresse, ni le titre des onglets (pas de permission « tabs »).
+    assert 'secret' not in sent and 'Espace client EDF' not in sent and 'fac_0392.pdf' in sent, sent
     assert call['body']['model'] == 'claude-haiku-5-5' and call['headers']['x-api-key'] == 'cle-test'
     env.until(lambda: not any('popup/popup.html' in t['url'] for t in env.targets()))
 
@@ -440,7 +441,7 @@ def test_fermeture_fenetre(env):
 
 def test_exclusions_pause_sans_cle(env):
     for settings in ({'excludedExtensions': ['pdf']}, {'excludedSites': ['127.0.0.1']}, {'enabled': False},
-                     {'keys': {}}):
+                     {'keys': {}}, {'consent': {'claude': False}}):
         env.setup(**settings)
         env.download('a.pdf')
         expect(env, 'a.pdf', wait=3)
@@ -704,7 +705,12 @@ def test_pages(env):
             time.sleep(.5)
             saved = env.js("chrome.storage.local.get('settings')")['settings']
             assert saved['excludedSites'] == ['mabanque.fr'] and saved['excludedExtensions'] == ['iso', 'torrent'], saved
-            assert saved['keys']['claude'] == 'cle-test', saved
+            assert saved['keys']['claude'] == 'cle-test' and saved['consent']['claude'], saved
+            # Sans l'accord, rien ne part : l'enregistrement le signale.
+            env.c.ev(session, "(() => { document.querySelector('[name=consent]').click(); document.querySelector('form').requestSubmit(); })()")
+            time.sleep(.5)
+            assert 'accord' in env.c.ev(session, "document.querySelector('#saved').textContent")
+            assert env.js("chrome.storage.local.get('settings')")['settings']['consent']['claude'] is False
         env.c.call('Target.closeTarget', targetId=tid)
 
 

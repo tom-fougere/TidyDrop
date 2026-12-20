@@ -30,6 +30,21 @@
   </section>
 
   <section>
+    <h2>Données envoyées</h2>
+    <div class="fields">
+      <p>Pour proposer un dossier et un nom, TidyDrop envoie à <b class="provider-name"></b>, à chaque téléchargement :</p>
+      <ul id="sent">
+        <li>le nom du fichier, son type et sa taille ;</li>
+        <li>l’adresse du téléchargement, sans ses paramètres (rien après « ? » ni « # ») ;</li>
+        <li>les noms de vos dossiers dans Téléchargements, jamais les noms de vos autres fichiers ;</li>
+        <li>le contenu du fichier, seulement si vous l’activez plus bas.</li>
+      </ul>
+      <p class="muted">Rien n’est envoyé en navigation privée, en pause, ni pour les sites et extensions exclus. Rien n’est envoyé à l’auteur de TidyDrop. <a href="https://github.com/tom-fougere/TidyDrop/blob/main/PRIVACY.md" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+      <label class="check"><input type="checkbox" name="consent"> <span>J’accepte que ces informations soient envoyées à <span class="provider-name"></span></span></label>
+    </div>
+  </section>
+
+  <section>
     <h2>Rangement</h2>
     <div class="fields">
       <p>TidyDrop se souvient des dossiers où il a rangé des fichiers et les reprend quand ils conviennent au nouveau téléchargement. Sinon, il propose d’en créer un. Avec l’accès aux URL de fichier, il voit aussi les autres dossiers de Téléchargements.</p>

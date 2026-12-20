@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Range et renomme vos téléchargements avec Claude ou OpenAI, sous votre contrôle.",
   "minimum_chrome_version": "127",
-  "permissions": ["downloads", "storage", "tabs", "notifications", "offscreen"],
+  "permissions": ["downloads", "storage", "notifications", "offscreen"],
   "host_permissions": [
     "https://api.anthropic.com/*",
     "https://api.openai.com/*",

@@ -14,6 +14,8 @@ const settings = await getSettings();
 // Clé et modèle de chaque fournisseur, gardés quand on passe de l'un à l'autre.
 const keys = { ...settings.keys };
 const models = { ...settings.models };
+const consent = { ...settings.consent };
+const NAMES = { claude: 'Anthropic (Claude)', openai: 'OpenAI' };
 let provider = settings.provider;
 
 const CHEAPEST = [DEFAULTS.models.claude, DEFAULTS.models.openai];
@@ -61,6 +63,8 @@ function showProvider() {
   f.provider.value = provider;
   f.key.value = keys[provider];
   f.key.placeholder = provider === 'claude' ? 'sk-ant-…' : 'sk-…';
+  f.consent.checked = consent[provider];
+  for (const el of document.querySelectorAll('.provider-name')) el.textContent = NAMES[provider];
   showModels(PROVIDERS[provider].models);
   loadModels();
 }
@@ -68,6 +72,7 @@ function showProvider() {
 function keepProvider() {
   keys[provider] = f.key.value.trim();
   models[provider] = f.model.value;
+  consent[provider] = f.consent.checked;
 }
 
 async function showFolders() {
@@ -112,6 +117,7 @@ form.addEventListener('submit', async (event) => {
     provider,
     keys,
     models,
+    consent,
     namingRule: f.namingRule.value.trim() || DEFAULTS.namingRule,
     folderRule: f.folderRule.value.trim() || DEFAULTS.folderRule,
     readContent: f.readContent.checked,
@@ -123,5 +129,7 @@ form.addEventListener('submit', async (event) => {
   for (const rule of ['namingRule', 'folderRule']) {
     if (!f[rule].value.trim()) f[rule].value = DEFAULTS[rule];
   }
-  $('#saved').textContent = keys[provider] ? 'Réglages enregistrés.' : 'Enregistré. Sans clé API, les téléchargements ne sont pas rangés.';
+  $('#saved').textContent = !keys[provider] ? 'Enregistré. Sans clé API, les téléchargements ne sont pas rangés.'
+    : !consent[provider] ? 'Enregistré. Sans votre accord pour l’envoi des informations, les téléchargements ne sont pas rangés.'
+      : 'Réglages enregistrés.';
 });

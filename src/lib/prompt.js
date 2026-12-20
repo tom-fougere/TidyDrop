@@ -41,7 +41,6 @@ export function describeFile(file, folders) {
         taille_octets: file.size > 0 ? file.size : undefined,
         adresse: file.source || undefined,
         site: file.host || undefined,
-        titre_de_la_page: file.pageTitle || undefined,
       },
       dossiers_existants: folders,
       date_du_jour: new Date().toISOString().slice(0, 10),

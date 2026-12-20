@@ -6,7 +6,7 @@ import {
 } from './lib/paths.js';
 import { describeFile, systemPrompt } from './lib/prompt.js';
 import { classify } from './lib/providers.js';
-import { addHistory, getSettings } from './lib/settings.js';
+import { addHistory, getSettings, isReady } from './lib/settings.js';
 import { destinations, notify, scheduleMove } from './moves.js';
 import { ensureOffscreen, updateIcon } from './lib/offscreen.js';
 
@@ -52,7 +52,7 @@ async function intercept(item, suggest, deadline) {
   const [stem, extension] = splitExtension(original);
   const hosts = [item.finalUrl, item.url, item.referrer].map((u) => hostOf(u ?? '')).filter(Boolean);
 
-  if (!settings.enabled || !settings.keys[settings.provider] || isExcluded({ hosts, extension }, settings)) {
+  if (!settings.enabled || !isReady(settings) || isExcluded({ hosts, extension }, settings)) {
     suggest();
     return;
   }
@@ -77,21 +77,10 @@ async function intercept(item, suggest, deadline) {
   };
   jobs.set(job.id, job);
   keepAlive();
-  const title = activeTabTitle(hosts);
   broadcast();
   present();
   updateBadge();
-  await analyze(job, settings, await title);
-}
-
-/** Seulement si l'onglet est bien celui du téléchargement : les autres ne regardent pas le LLM. */
-async function activeTabTitle(hosts) {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    return hosts.includes(hostOf(tab?.url ?? '')) ? tab.title.slice(0, 200) : '';
-  } catch {
-    return '';
-  }
+  await analyze(job, settings);
 }
 
 /** Laisse Chrome enregistrer sous le nom d'origine ; le rangement se fera par déplacement. */
@@ -104,7 +93,7 @@ function land(job) {
 
 // --------------------------------------------------------------------- Analyse
 
-async function analyze(job, settings, pageTitle) {
+async function analyze(job, settings) {
   try {
     job.folders = (await readFolders()).folders;
     const attachment = await loadAttachment(job, settings);
@@ -113,7 +102,7 @@ async function analyze(job, settings, pageTitle) {
       key: settings.keys[settings.provider],
       model: settings.models[settings.provider],
       system: systemPrompt(settings),
-      text: describeFile({ ...job, pageTitle }, job.folders),
+      text: describeFile(job, job.folders),
       attachment,
       signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     });
@@ -333,10 +322,11 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 });
 
 async function updateBadge() {
-  const { enabled, keys, provider } = await getSettings();
+  const settings = await getSettings();
+  const ready = isReady(settings);
   const waiting = jobs.size ? String(jobs.size) : '';
-  const text = waiting || (!keys[provider] ? '!' : enabled ? '' : 'II');
-  await chrome.action.setBadgeBackgroundColor({ color: waiting ? '#166552' : keys[provider] ? '#6b7280' : '#b45309' });
+  const text = waiting || (!ready ? '!' : settings.enabled ? '' : 'II');
+  await chrome.action.setBadgeBackgroundColor({ color: waiting ? '#166552' : ready ? '#6b7280' : '#b45309' });
   await chrome.action.setBadgeText({ text });
 }
 chrome.storage.onChanged.addListener((changes, area) => {
