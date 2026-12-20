@@ -8,6 +8,7 @@
 // longtemps que le service worker.
 
 import { basename, joinPath, toFileUrl } from './lib/paths.js';
+import { t } from './lib/i18n.js';
 import { rememberFolder } from './lib/known.js';
 import { addHistory } from './lib/settings.js';
 import { ensureOffscreen, resetOffscreen } from './lib/offscreen.js';
@@ -88,7 +89,7 @@ async function readLocal(path) {
 async function startCopy(move, item, moves) {
   if (!(await chrome.extension.isAllowedFileSchemeAccess())) {
     await forget(move);
-    notify(`« ${basename(item.filename)} » est resté dans Téléchargements. Autorisez l’accès aux URL de fichier dans les options de TidyDrop.`);
+    notify(t('stayedNoAccess', basename(item.filename)));
     return;
   }
   const filename = joinPath(move.folder, move.filename);
@@ -122,7 +123,7 @@ async function finishCopy(move, copy) {
     if (!replaced) await chrome.downloads.removeFile(move.id);
     await chrome.downloads.erase({ id: move.id });
   } catch {
-    notify(`« ${move.filename} » est rangé, mais l’original n’a pas pu être supprimé de Téléchargements.`);
+    notify(t('originalNotRemoved', move.filename));
   }
   if (!move.saveAs) await rememberFolder(move.folder, copy.id);
   await addHistory({
@@ -136,7 +137,7 @@ function keepOriginal(move, error) {
   const cancelled = /cancel/i.test(error ?? '');
   notify(
     cancelled
-      ? `Enregistrement annulé. « ${move.original} » reste dans Téléchargements.`
-      : `« ${move.original} » n’a pas pu être rangé. Il reste dans Téléchargements.`,
+      ? t('saveCancelled', move.original)
+      : t('notSorted', move.original),
   );
 }

@@ -1,3 +1,17 @@
+import { LANG } from './i18n.js';
+
+/** Consignes par défaut, dans la langue de Chrome. */
+const RULES = {
+  fr: {
+    naming: 'Nom court et lisible en français, par exemple « 202603 Facture EDF ».',
+    folder: 'Un thème large en un seul mot courant, au pluriel si possible, avec une majuscule : Factures, Voyages, Santé, Banque, Photos, Logiciels, Recettes. Le dossier doit pouvoir accueillir des dizaines de fichiers différents. Jamais de marque, de date, de nom de site ni de type de fichier. Pas de sous-dossier, sauf s’il existe déjà.',
+  },
+  en: {
+    naming: 'Short, readable name in English, for example "202603 Electricity bill".',
+    folder: 'A broad theme in one common word, plural if possible, capitalized: Invoices, Travel, Health, Bank, Photos, Software, Recipes. The folder must be able to hold dozens of different files. Never a brand, a date, a site name or a file type. No subfolder, unless it already exists.',
+  },
+};
+
 export const DEFAULTS = {
   enabled: true,
   provider: 'claude',
@@ -5,8 +19,8 @@ export const DEFAULTS = {
   // Accord de l'utilisateur pour envoyer les informations des téléchargements à chaque fournisseur.
   consent: { claude: false, openai: false },
   models: { claude: 'claude-haiku-5-5', openai: 'gpt-6-luna' },
-  namingRule: 'Nom court et lisible en français, par exemple « 202603 Facture EDF ».',
-  folderRule: 'Un thème large en un seul mot courant, au pluriel si possible, avec une majuscule : Factures, Voyages, Santé, Banque, Photos, Logiciels, Recettes. Le dossier doit pouvoir accueillir des dizaines de fichiers différents. Jamais de marque, de date, de nom de site ni de type de fichier. Pas de sous-dossier, sauf s’il existe déjà.',
+  namingRule: RULES[LANG].naming,
+  folderRule: RULES[LANG].folder,
   readContent: false,
   contentKinds: ['pdf', 'image', 'text'],
   excludedSites: [],

@@ -1,8 +1,9 @@
 """Images de la fiche du Chrome Web Store, à partir de la vraie extension.
 
-    python tools/store-images.py [chemin de chrome]
+    python tools/store-images.py [chemin de chrome]            # anglais
+    LANG_STORE=fr python tools/store-images.py [chemin de chrome]
 
-Profil jetable, faux site et faux LLM (aucun appel payant). Écrit dans store/images :
+Profil jetable, faux site et faux LLM (aucun appel payant). Écrit dans store/images/<langue> :
 captures 1280×800, petite vignette 440×280 et grande vignette 1400×560.
 """
 import base64, http.server, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
@@ -12,8 +13,9 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from cdp import connect  # noqa: E402
 
 CHROME = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-OUT = os.path.join(ROOT, 'store', 'images')
-SITE_HOST = 'espace-client.exemple.fr'
+LANG = os.environ.get('LANG_STORE', 'en')
+OUT = os.path.join(ROOT, 'store', 'images', LANG)
+SITE_HOST = 'espace-client.exemple.fr' if LANG == 'fr' else 'my-account.example.com'
 WORK = tempfile.mkdtemp(prefix='store-')
 DL = os.path.join(WORK, 'Downloads')
 PROFILE = os.path.join(WORK, 'profile')
@@ -54,8 +56,8 @@ chrome = subprocess.Popen(
      '--enable-unsafe-extension-debugging', '--no-proxy-server', '--window-size=1280,900',
      # Faux site en http : traité comme sûr, sinon Chrome bloque ses téléchargements.
      f'--host-resolver-rules=MAP {SITE_HOST} 127.0.0.1', f'--unsafely-treat-insecure-origin-as-secure={SITE}',
-     '--disable-features=InsecureDownloadWarnings', '--lang=fr', SITE + '/'],
-    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+     '--disable-features=InsecureDownloadWarnings', f'--lang={LANG}', SITE + '/'],
+    env={**os.environ, 'LANGUAGE': LANG}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 # Réponses du faux LLM, selon le nom du fichier téléchargé.
 REPLIES = {
@@ -63,7 +65,13 @@ REPLIES = {
     'e-billet_48213.pdf': {'folder': 'Voyages', 'name': '20261222 Billet Paris Lyon', 'reason': 'Billet de train'},
     'facture_0392.pdf': {'folder': 'Factures', 'name': '20261212 Facture électricité', 'reason': 'Facture d’électricité de décembre'},
     'facture_0417.pdf': {'folder': 'Factures', 'name': '20261218 Facture internet', 'reason': 'Facture d’accès internet'},
+} if LANG == 'fr' else {
+    'statement_2026-11.pdf': {'folder': 'Bank', 'name': '202611 Bank statement', 'reason': 'November bank statement'},
+    'e-ticket_48213.pdf': {'folder': 'Travel', 'name': '20261222 Train ticket London Paris', 'reason': 'Train ticket'},
+    'invoice_0392.pdf': {'folder': 'Invoices', 'name': '20261212 Electricity bill', 'reason': 'December electricity bill'},
+    'invoice_0417.pdf': {'folder': 'Invoices', 'name': '20261218 Internet bill', 'reason': 'Internet service bill'},
 }
+NAMES = list(REPLIES)
 MOCK = """
 (() => {
   const real = self.fetch;
@@ -162,10 +170,10 @@ def proposal(name, capture=None):
 
 
 try:
-    proposal('releve_2026-11.pdf')
-    proposal('e-billet_48213.pdf')
-    new_folder = proposal('facture_0392.pdf', 'nouveau')
-    existing = proposal('facture_0417.pdf', 'existant')
+    proposal(NAMES[0])
+    proposal(NAMES[1])
+    new_folder = proposal(NAMES[2], 'nouveau')
+    existing = proposal(NAMES[3], 'existant')
 
     tid, page = open_page('popup/popup.html', 360, 400)
     until(lambda: c.ev(page, "document.querySelectorAll('#latest li').length >= 2"))
@@ -175,7 +183,7 @@ try:
     c.call('Target.closeTarget', targetId=tid)
 
     tid, page = open_page('options/options.html', 700, 1400)
-    until(lambda: c.ev(page, "document.querySelector('.provider-name')?.textContent"))
+    until(lambda: c.ev(page, "document.querySelector('#consent-label')?.textContent"))
     time.sleep(.6)
     c.ev(page, "document.querySelector('#file-access').hidden = true; document.querySelector('[name=key]').value = 'sk-ant-api03-xxxxxxxx'; document.querySelector('#models-status').textContent = ''")
     box = c.ev(page, """(() => { const s = [...document.querySelectorAll('section')];
@@ -190,12 +198,12 @@ try:
 
     template = open(os.path.join(ROOT, 'tools', 'store-images.html'), encoding='utf-8').read()
     page_path = os.path.join(WORK, 'compose.html')
-    open(page_path, 'w', encoding='utf-8').write(template.replace('/*IMAGES*/{}', json.dumps(uri)))
+    open(page_path, 'w', encoding='utf-8').write(template.replace('/*IMAGES*/{}', json.dumps(uri)).replace('/*LANG*/', LANG))
 
     scenes = [
-        ('capture-1-proposition', 1280, 800), ('capture-2-dossier-existant', 1280, 800),
-        ('capture-3-derniers-fichiers', 1280, 800), ('capture-4-donnees', 1280, 800),
-        ('vignette-440x280', 440, 280), ('vignette-1400x560', 1400, 560),
+        ('1-suggestion', 1280, 800), ('2-existing-folder', 1280, 800),
+        ('3-latest-files', 1280, 800), ('4-data-sent', 1280, 800),
+        ('tile-440x280', 440, 280), ('marquee-1400x560', 1400, 560),
     ]
     for scene, width, height in scenes:
         tid, page = open_page(f'file://{page_path}#{scene}', width, height)

@@ -1,3 +1,4 @@
+import { t } from './lib/i18n.js';
 import { contentKind, isReadableSize, readContent } from './lib/content.js';
 import { rememberFolder } from './lib/known.js';
 import { learnRoot, PROBE_NAME, PROBE_URL, readFolders, resolveFolder } from './lib/folders.js';
@@ -267,7 +268,7 @@ async function createOrFocus() {
     // Sans fenêtre, rien ne doit être renommé à l'insu de l'utilisateur.
     console.error('TidyDrop', error);
     for (const job of [...jobs.values()]) refuse(job);
-    notify('La fenêtre de validation n’a pas pu s’ouvrir. Le fichier garde son nom d’origine.');
+    notify(t('noWindow'));
   }
 }
 

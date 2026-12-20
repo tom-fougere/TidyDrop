@@ -4,6 +4,7 @@
 // Chrome n'a pas d'API pour lister un dossier, mais une extension autorisée aux
 // URL de fichier reçoit, pour file:///dossier/, la page d'index de Chrome.
 
+import { t } from './i18n.js';
 import { knownFolders } from './known.js';
 import { cleanFolder, toFileUrl } from './paths.js';
 
@@ -48,7 +49,7 @@ async function probeRoot() {
       if (!item || item.state === 'interrupted') break;
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
-    throw new Error('Dossier Téléchargements introuvable. Désactivez « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome.');
+    throw new Error(t('errNoRoot'));
   } finally {
     await chrome.downloads.cancel(id).catch(() => {});
     await chrome.downloads.removeFile(id).catch(() => {});

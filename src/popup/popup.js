@@ -1,18 +1,20 @@
 import { basename } from '../lib/paths.js';
 import { getSettings, isReady, saveSettings } from '../lib/settings.js';
 import { reportPageTheme } from '../lib/offscreen.js';
+import { localizePage, t } from '../lib/i18n.js';
 
 const $ = (selector) => document.querySelector(selector);
+localizePage();
 reportPageTheme();
 const settings = await getSettings();
 const { downloadsRoot = '' } = await chrome.storage.local.get('downloadsRoot');
 
 function showPause(enabled) {
-  $('#pause').title = enabled ? 'Mettre en pause' : 'Reprendre le rangement';
+  $('#pause').title = t(enabled ? 'pause' : 'resume');
   $('#pause').setAttribute('aria-label', $('#pause').title);
   $('#pause').setAttribute('aria-pressed', String(!enabled));
   $('#state').classList.toggle('off', !enabled);
-  $('#state-text').textContent = enabled ? 'Rangement actif' : 'En pause';
+  $('#state-text').textContent = t(enabled ? 'stateOn' : 'stateOff');
 }
 let enabled = settings.enabled;
 showPause(enabled);
@@ -44,7 +46,7 @@ const items = (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 3
 // Une tuile par dossier : le dossier une seule fois, puis ses fichiers, du plus récent au plus ancien.
 const groups = new Map();
 for (const item of items) {
-  const folder = item.state === 'complete' ? folderOf(item.filename) : 'Téléchargement en cours';
+  const folder = item.state === 'complete' ? folderOf(item.filename) : t('inProgress');
   if (!groups.has(folder)) groups.set(folder, []);
   groups.get(folder).push(item);
 }
@@ -55,7 +57,7 @@ $('#latest').append(...[...groups].map(([folder, files]) => {
   if (folder) li.append(line(folder, 'folder'));
   li.append(...files.map((item) => {
     const button = document.createElement('button');
-    button.title = `Afficher dans le dossier\n${item.filename}`;
+    button.title = t('showInFolder', item.filename);
     button.append(line(basename(item.filename)));
     button.addEventListener('click', () => chrome.downloads.show(item.id));
     return button;

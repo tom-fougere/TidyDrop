@@ -2,90 +2,91 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Options de TidyDrop</title>
+<title data-i18n="optionsTitle"></title>
 <link rel="stylesheet" href="../theme.css">
 <link rel="stylesheet" href="options.css">
 <form id="form" autocomplete="off">
   <h1>TidyDrop</h1>
   <p id="file-access" class="warning" hidden>
-    Facultatif. Sans cet accès, TidyDrop range bien vos téléchargements, mais il ne voit que les dossiers où il a déjà rangé des fichiers et ne lit jamais le contenu. Un fichier validé après 15 s ou « Enregistré sous… » reste alors dans Téléchargements.
-    <button type="button" id="open-details">Activer « Autoriser l’accès aux URL de fichier »</button>
+    <span data-i18n="fileAccess"></span>
+    <button type="button" id="open-details" data-i18n="fileAccessButton"></button>
   </p>
 
   <section>
-    <h2>Modèle</h2>
+    <h2 data-i18n="model"></h2>
     <div class="fields">
-      <label>Fournisseur
+      <label><span data-i18n="provider"></span>
         <select name="provider"><option value="claude">Claude (Anthropic)</option><option value="openai">OpenAI</option></select>
       </label>
-      <label>Clé API
+      <label><span data-i18n="apiKey"></span>
         <input name="key" type="password" spellcheck="false">
-        <small class="muted">Enregistrée sans chiffrement dans ce profil Chrome, et envoyée uniquement au fournisseur choisi.</small>
+        <small class="muted" data-i18n="apiKeyNote"></small>
       </label>
-      <label>Modèle
+      <label><span data-i18n="model"></span>
         <select name="model"></select>
       </label>
-      <p class="row"><button type="button" id="refresh">Actualiser la liste</button> <span id="models-status" role="status"></span></p>
+      <p class="row"><button type="button" id="refresh" data-i18n="refresh"></button> <span id="models-status" role="status"></span></p>
     </div>
   </section>
 
   <section>
-    <h2>Données envoyées</h2>
+    <h2 data-i18n="dataSent"></h2>
     <div class="fields">
-      <p>Pour proposer un dossier et un nom, TidyDrop envoie à <b class="provider-name"></b>, à chaque téléchargement :</p>
+      <p id="sent-intro"></p>
       <ul id="sent">
-        <li>le nom du fichier, son type et sa taille ;</li>
-        <li>l’adresse du téléchargement, sans ses paramètres (rien après « ? » ni « # ») ;</li>
-        <li>les noms de vos dossiers dans Téléchargements, jamais les noms de vos autres fichiers ;</li>
-        <li>le contenu du fichier, seulement si vous l’activez plus bas.</li>
+        <li data-i18n="sent1"></li>
+        <li data-i18n="sent2"></li>
+        <li data-i18n="sent3"></li>
+        <li data-i18n="sent4"></li>
       </ul>
-      <p class="muted">Rien n’est envoyé en navigation privée, en pause, ni pour les sites et extensions exclus. Rien n’est envoyé à l’auteur de TidyDrop. <a href="https://github.com/tom-fougere/TidyDrop/blob/main/PRIVACY.md" target="_blank" rel="noopener">Politique de confidentialité</a></p>
-      <label class="check"><input type="checkbox" name="consent"> <span>J’accepte que ces informations soient envoyées à <span class="provider-name"></span></span></label>
+      <p class="muted"><span data-i18n="sentNothing"></span> <a id="privacy" target="_blank" rel="noopener" data-i18n="privacyLink"></a></p>
+      <label class="check"><input type="checkbox" name="consent"> <span id="consent-label"></span></label>
     </div>
   </section>
 
   <section>
-    <h2>Rangement</h2>
+    <h2 data-i18n="sorting"></h2>
     <div class="fields">
-      <p>TidyDrop se souvient des dossiers où il a rangé des fichiers et les reprend quand ils conviennent au nouveau téléchargement. Sinon, il propose d’en créer un. Avec l’accès aux URL de fichier, il voit aussi les autres dossiers de Téléchargements.</p>
+      <p data-i18n="sortingIntro"></p>
       <p id="folders" class="muted" role="status"></p>
-      <label>Consigne pour les noms de fichiers
+      <label><span data-i18n="namingRule"></span>
         <textarea name="namingRule" rows="3"></textarea>
       </label>
-      <label>Consigne pour les nouveaux dossiers
+      <label><span data-i18n="folderRule"></span>
         <textarea name="folderRule" rows="6"></textarea>
-        <small class="muted">Vos dossiers existants restent prioritaires. Videz un champ pour retrouver sa consigne d’origine.</small>
+        <small class="muted" data-i18n="rulesNote"></small>
       </label>
     </div>
   </section>
 
   <section>
-    <h2>Contenu des fichiers</h2>
+    <h2 data-i18n="content"></h2>
     <div class="fields">
-      <label class="check"><input type="checkbox" name="readContent"> Envoyer le contenu au fournisseur pour de meilleurs noms</label>
+      <label class="check"><input type="checkbox" name="readContent"> <span data-i18n="readContent"></span></label>
+      <p class="muted" data-i18n="contentNote"></p>
       <fieldset id="kinds">
-        <legend class="muted">Seulement pour ces types, jusqu’à 5 Mo</legend>
-        <label class="check"><input type="checkbox" name="contentKinds" value="pdf"> PDF</label>
-        <label class="check"><input type="checkbox" name="contentKinds" value="image"> Images</label>
-        <label class="check"><input type="checkbox" name="contentKinds" value="text"> Textes (début du fichier)</label>
+        <legend class="muted" data-i18n="kinds"></legend>
+        <label class="check"><input type="checkbox" name="contentKinds" value="pdf"> <span data-i18n="kindPdf"></span></label>
+        <label class="check"><input type="checkbox" name="contentKinds" value="image"> <span data-i18n="kindImages"></span></label>
+        <label class="check"><input type="checkbox" name="contentKinds" value="text"> <span data-i18n="kindTexts"></span></label>
       </fieldset>
     </div>
   </section>
 
   <section>
-    <h2>Exclusions</h2>
+    <h2 data-i18n="exclusions"></h2>
     <div class="fields">
-      <label>Sites ignorés, un par ligne
-        <textarea name="excludedSites" rows="3" placeholder="mabanque.fr" spellcheck="false"></textarea>
+      <label><span data-i18n="excludedSites"></span>
+        <textarea name="excludedSites" rows="3" data-i18n-placeholder="excludedSitesPlaceholder" spellcheck="false"></textarea>
       </label>
-      <label>Extensions de fichier ignorées
+      <label><span data-i18n="excludedExtensions"></span>
         <input name="excludedExtensions" placeholder="iso, torrent" spellcheck="false">
-        <small class="muted">Rien n’est envoyé au LLM pour ces sites et ces fichiers.</small>
+        <small class="muted" data-i18n="excludedNote"></small>
       </label>
     </div>
   </section>
 
-  <footer><button class="primary">Enregistrer</button> <span id="saved" role="status"></span></footer>
+  <footer><button class="primary" data-i18n="save"></button> <span id="saved" role="status"></span></footer>
 </form>
 <script type="module" src="options.js"></script>
 </html>

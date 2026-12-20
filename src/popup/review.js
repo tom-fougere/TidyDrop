@@ -1,9 +1,11 @@
 // Propositions en cours. Sans téléchargement à ranger, la page montre l'accueil (popup.js).
 
 import { resolveFolder } from '../lib/folders.js';
+import { localizePage, t } from '../lib/i18n.js';
 
 const list = document.querySelector('#review');
 const template = document.querySelector('#card');
+localizePage(template.content);
 const home = document.querySelector('#home');
 const cards = new Map();
 let countdown = 10_000;
@@ -83,16 +85,16 @@ function showFolderStatus({ form, $, job }) {
   const { folder, parent, isNew } = resolveFolder(form.elements.folder.value, job.folders);
   const status = $('.status');
   status.classList.toggle('new', isNew);
-  if (!folder) status.textContent = 'Directement dans Téléchargements';
-  else if (!isNew) status.textContent = 'Dossier existant';
-  else if (parent) status.textContent = `Nouveau dossier, créé dans « ${parent} »`;
-  else status.textContent = 'Nouveau dossier, créé dans Téléchargements';
+  if (!folder) status.textContent = t('statusRoot');
+  else if (!isNew) status.textContent = t('statusExisting');
+  else if (parent) status.textContent = t('statusNewIn', parent);
+  else status.textContent = t('statusNew');
 }
 
 function tick() {
   for (const { $, job } of cards.values()) {
     const left = job.expiresAt === null ? null : Math.max(0, job.expiresAt - Date.now());
-    $('.label').textContent = left === null ? 'Valider' : `Valider (${Math.ceil(left / 1000)} s)`;
+    $('.label').textContent = left === null ? t('accept') : t('acceptIn', Math.ceil(left / 1000));
     $('.fill').style.transform = `scaleX(${left === null ? 0 : left / countdown})`;
   }
 }

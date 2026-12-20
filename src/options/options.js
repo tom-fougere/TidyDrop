@@ -2,7 +2,9 @@ import { readFolders } from '../lib/folders.js';
 import { listModels, PROVIDERS } from '../lib/providers.js';
 import { DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
 import { reportPageTheme } from '../lib/offscreen.js';
+import { localizePage, t } from '../lib/i18n.js';
 
+localizePage();
 reportPageTheme();
 
 const form = document.querySelector('#form');
@@ -16,6 +18,7 @@ const keys = { ...settings.keys };
 const models = { ...settings.models };
 const consent = { ...settings.consent };
 const NAMES = { claude: 'Anthropic (Claude)', openai: 'OpenAI' };
+$('#privacy').href = t('privacyUrl');
 let provider = settings.provider;
 
 const CHEAPEST = [DEFAULTS.models.claude, DEFAULTS.models.openai];
@@ -25,7 +28,7 @@ function showModels(list) {
   // Un modèle enregistré mais absent de la liste reste visible : on ne le change pas en silence.
   const all = list.some((m) => m.id === selected) ? list : [{ id: selected, label: selected }, ...list];
   f.model.replaceChildren(...all.map(({ id, label }) => new Option(
-    CHEAPEST.includes(id) ? `${label} (économique)` : label, id, false, id === selected,
+    CHEAPEST.includes(id) ? t('cheap', label) : label, id, false, id === selected,
   )));
 }
 
@@ -38,10 +41,10 @@ async function loadModels() {
   const current = ++request;
   out.className = 'muted';
   if (!key) {
-    out.textContent = 'Saisissez votre clé API pour voir tous les modèles de votre compte.';
+    out.textContent = t('enterKey');
     return;
   }
-  out.textContent = 'Chargement des modèles…';
+  out.textContent = t('loadingModels');
   try {
     const list = await listModels(provider, key);
     // Clé ou fournisseur changés entre-temps : cette réponse ne vaut plus.
@@ -50,8 +53,8 @@ async function loadModels() {
     const known = list.some((m) => m.id === models[provider]);
     out.className = known ? 'muted' : 'bad';
     out.textContent = known
-      ? `Clé valide, ${list.length} modèles disponibles.`
-      : 'Clé valide, mais le modèle choisi n’est pas disponible pour ce compte. Choisissez-en un autre.';
+      ? t('keyValid', list.length)
+      : t('keyValidMissing');
   } catch (error) {
     if (current !== request) return;
     out.className = 'bad';
@@ -64,7 +67,8 @@ function showProvider() {
   f.key.value = keys[provider];
   f.key.placeholder = provider === 'claude' ? 'sk-ant-…' : 'sk-…';
   f.consent.checked = consent[provider];
-  for (const el of document.querySelectorAll('.provider-name')) el.textContent = NAMES[provider];
+  $('#sent-intro').textContent = t('sentIntro', NAMES[provider]);
+  $('#consent-label').textContent = t('consent', NAMES[provider]);
   showModels(PROVIDERS[provider].models);
   loadModels();
 }
@@ -78,8 +82,8 @@ function keepProvider() {
 async function showFolders() {
   try {
     const { root, folders } = await readFolders();
-    const count = folders.length > 1 ? `${folders.length} dossiers trouvés` : folders.length ? '1 dossier trouvé' : 'Aucun dossier pour l’instant';
-    $('#folders').textContent = root ? `${count} dans ${root}` : `${count} parmi ceux où TidyDrop a déjà rangé des fichiers`;
+    const count = folders.length > 1 ? t('foldersFound', folders.length) : folders.length ? t('folderFound') : t('noFolders');
+    $('#folders').textContent = root ? t('foldersIn', count, root) : t('foldersKnown', count);
   } catch (error) {
     $('#folders').textContent = error.message;
   }
@@ -129,7 +133,5 @@ form.addEventListener('submit', async (event) => {
   for (const rule of ['namingRule', 'folderRule']) {
     if (!f[rule].value.trim()) f[rule].value = DEFAULTS[rule];
   }
-  $('#saved').textContent = !keys[provider] ? 'Enregistré. Sans clé API, les téléchargements ne sont pas rangés.'
-    : !consent[provider] ? 'Enregistré. Sans votre accord pour l’envoi des informations, les téléchargements ne sont pas rangés.'
-      : 'Réglages enregistrés.';
+  $('#saved').textContent = t(!keys[provider] ? 'savedNoKey' : !consent[provider] ? 'savedNoConsent' : 'saved');
 });

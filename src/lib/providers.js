@@ -1,4 +1,5 @@
 import { SCHEMA } from './prompt.js';
+import { t } from './i18n.js';
 
 // Appels HTTP directs : l'extension n'a ni étape de build ni dépendance.
 
@@ -14,20 +15,20 @@ async function request(url, { headers, body, signal }) {
       signal,
     });
   } catch (error) {
-    if (signal?.aborted) throw new LlmError('Le LLM met trop de temps à répondre.');
-    throw new LlmError('Connexion au LLM impossible.', { cause: error });
+    if (signal?.aborted) throw new LlmError(t('errSlow'));
+    throw new LlmError(t('errConnect'), { cause: error });
   }
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;
 
   const detail = data.error?.message ?? '';
   const known = {
-    401: 'Clé API refusée. Vérifiez-la dans les options.',
-    403: 'Cette clé API n’a pas accès à ce modèle.',
-    404: 'Modèle introuvable. Choisissez-en un autre dans les options.',
-    429: 'Limite d’utilisation ou crédit épuisé chez le fournisseur.',
+    401: t('err401'),
+    403: t('err403'),
+    404: t('err404'),
+    429: t('err429'),
   };
-  const error = new LlmError(known[response.status] ?? `Erreur ${response.status} du LLM. ${detail}`.slice(0, 220));
+  const error = new LlmError(known[response.status] ?? t('errStatus', response.status, detail).slice(0, 220));
   error.status = response.status;
   error.detail = detail;
   throw error;
@@ -76,7 +77,7 @@ async function askClaude({ key, model, system, text, attachment, signal, schema,
         },
       },
     }));
-  if (data.stop_reason === 'refusal') throw new LlmError('Le LLM a refusé d’analyser ce fichier.');
+  if (data.stop_reason === 'refusal') throw new LlmError(t('errRefusal'));
   return data.content?.find((b) => b.type === 'text')?.text;
 }
 
@@ -107,7 +108,7 @@ async function askOpenai({ key, model, system, text, attachment, signal, schema,
       },
     }));
   const parts = (data.output ?? []).flatMap((o) => (o.type === 'message' ? o.content : []));
-  if (parts.some((p) => p.type === 'refusal')) throw new LlmError('Le LLM a refusé d’analyser ce fichier.');
+  if (parts.some((p) => p.type === 'refusal')) throw new LlmError(t('errRefusal'));
   return parts.find((p) => p.type === 'output_text')?.text;
 }
 
@@ -137,7 +138,7 @@ async function askJson(provider, params) {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new LlmError('Réponse du LLM incomplète ou illisible.');
+    throw new LlmError(t('errUnreadable'));
   }
 }
 
@@ -146,7 +147,7 @@ const isProposal = (p) => typeof p?.folder === 'string' && typeof p?.name === 's
 /** @returns {Promise<{folder: string, name: string, reason: string}>} */
 export async function classify(provider, params) {
   const result = await askJson(provider, { ...params, schema: SCHEMA, maxTokens: 4000 });
-  if (!isProposal(result)) throw new LlmError('Réponse du LLM inattendue.');
+  if (!isProposal(result)) throw new LlmError(t('errUnexpected'));
   return { folder: result.folder, name: result.name, reason: String(result.reason ?? '') };
 }
 

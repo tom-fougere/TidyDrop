@@ -1,56 +1,59 @@
-# TidyDrop : plan
+# TidyDrop: plan
 
-## Besoin
+*English · [Français](PLAN.fr.md)*
 
-Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Claude ou OpenAI) un dossier et un nom de fichier adaptés, puis les soumet à l'utilisateur. Sans réaction sous 10 s, la proposition est appliquée.
+## Need
 
-## Décisions
+Instead of dumping everything into Downloads, TidyDrop asks an LLM (Claude or OpenAI) for a suitable folder and file name, then shows them to the user. With no action within 10 s, the suggestion is applied.
 
-| Sujet | Choix | Origine |
+## Decisions
+
+| Topic | Choice | Source |
 |---|---|---|
-| Emplacement | Sous-dossiers de Téléchargements | Utilisateur |
-| Données envoyées | Métadonnées ; contenu en option, désactivé par défaut | Utilisateur |
-| Affichage | Mini-page de l'extension ; petite fenêtre si Chrome ne peut pas l'ouvrir | Utilisateur |
-| Refus | Téléchargements, nom d'origine | Utilisateur |
-| « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
-| Nom | TidyDrop | Utilisateur |
-| Classement | Dossier déjà utilisé par TidyDrop (ou lu sur le disque si l'accès est autorisé) le plus pertinent ; sinon nouveau dossier, annoncé comme tel | Utilisateur |
-| Installation | Rien d'autre à faire qu'installer l'extension ; pas de tri des fichiers existants | Utilisateur |
-| Nommage | Lisible en français, consignes modifiables, une pour les fichiers et une pour les nouveaux dossiers | Par défaut, à confirmer |
-| Périmètre | Tous les fichiers, avec exclusions et pause | Par défaut, à confirmer |
-| Diffusion | Usage personnel (mode développeur) | Par défaut, à confirmer |
+| Location | Subfolders of Downloads | User |
+| Data sent | Metadata; content optional, off by default | User |
+| Display | Extension popup; small window if Chrome can't open it | User |
+| Decline | Downloads, original name | User |
+| "Save as…" | Available from the start, next to "Decline" | User |
+| Name | TidyDrop | User |
+| Sorting | Most relevant folder already used by TidyDrop (or read from disk if access is allowed); otherwise a new folder, labeled as such | User |
+| Installation | Nothing to do but install the extension; no sorting of existing files | User |
+| Language | Chrome's: French if Chrome is in French, English otherwise (interface and default rules) | User |
+| Naming | Readable, editable rules, one for files and one for new folders | Default, to confirm |
+| Scope | All files, with exclusions and pause | Default, to confirm |
+| Distribution | Chrome Web Store (listing in `store/FICHE.md`); data sent to the provider only after explicit consent | User |
 
-## Contraintes de Chrome
+## Chrome constraints
 
-- Une extension ne peut écrire automatiquement que sous Téléchargements.
-- Aucune API ne liste les dossiers, et une extension ne peut pas activer seule l'accès aux URL de fichier. TidyDrop mémorise donc les dossiers qu'il utilise (`src/lib/known.js`). Avec cet accès, `fetch('file:///dossier/')` renvoie en plus la page d'index de Chrome, que `src/lib/folders.js` analyse.
-- Une extension ne peut ni supprimer ni renommer un dossier : un tri complet des fichiers existants (aplatir puis reclasser) laisserait des dossiers vides. Il a été abandonné.
-- `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
-- Pour une source `file://`, Chrome ignore le nom et le dossier demandés : la copie passe donc par une URL `blob:`.
-- Chrome refuse d'écrire des raccourcis (`.lnk`, `.url`) : un dossier « 0. Récent » demanderait un programme compagnon.
-- `suggest()` ne sait pas ouvrir « Enregistrer sous ».
+- An extension can only write automatically under Downloads.
+- No API lists folders, and an extension can't turn on access to file URLs by itself. TidyDrop therefore remembers the folders it uses (`src/lib/known.js`). With that access, `fetch('file:///folder/')` also returns Chrome's index page, which `src/lib/folders.js` parses.
+- An extension can neither delete nor rename a folder: a full re-sort of existing files (flatten, then re-sort) would leave empty folders. It was dropped.
+- `onDeterminingFilename` only waits **15 s** (measured on Chrome 159), then Chrome keeps the original name.
+- For a `file://` source, Chrome ignores the requested name and folder: the copy therefore goes through a `blob:` URL.
+- Chrome refuses to write shortcuts (`.lnk`, `.url`): a "0. Recent" folder would need a companion program.
+- `suggest()` can't open "Save as".
 
-## Fonctionnement
+## How it works
 
-1. Interception du téléchargement, ouverture de la mini-page et appel au LLM.
-2. Proposition reçue : compte à rebours de 10 s, suspendu dès que l'utilisateur modifie un champ.
-3. Décision avant 14 s : Chrome enregistre directement au bon endroit.
-4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop relit le fichier local, l'enregistre à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
+1. Intercept the download, open the popup and call the LLM.
+2. Suggestion received: 10 s countdown, paused as soon as the user edits a field.
+3. Decision before 14 s: Chrome saves directly in the right place.
+4. Later decision, "Save as…" or content reading: the file lands in Downloads, then TidyDrop reads the local file, saves it at the destination and deletes the original once the copy is finished and its size checked.
 
-En cas d'erreur (clé, réseau, LLM), le fichier reste toujours dans Téléchargements.
+On any error (key, network, LLM), the file always stays in Downloads.
 
-## Étapes
+## Steps
 
-- [x] Socle git et plan
-- [x] `feat/classement-llm` : réglages, chemins sûrs, Claude et OpenAI
-- [x] `feat/interception` : service worker, déplacement
-- [x] `feat/interface` : fenêtre de validation, options, menu
-- [x] `test/navigateur` : tests dans un vrai Chrome
+- [x] Git base and plan
+- [x] `feat/classement-llm`: settings, safe paths, Claude and OpenAI
+- [x] `feat/interception`: service worker, moving files
+- [x] `feat/interface`: review popup, options, menu
+- [x] `test/navigateur`: tests in a real Chrome
 - [x] Documentation
+- [x] Chrome Web Store preparation, English version
 
-## Pistes ensuite
+## Next ideas
 
-- Programme compagnon pour ranger hors de Téléchargements
-- Annuler un rangement depuis l'historique
-- Règles sans LLM (« les factures EDF vont toujours ici »)
-- Publication sur le Chrome Web Store
+- Companion program to sort outside Downloads
+- Undo a sort from the history
+- Rules without an LLM ("EDF invoices always go here")

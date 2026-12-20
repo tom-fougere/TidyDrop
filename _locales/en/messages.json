@@ -1,0 +1,272 @@
+{
+ "extDescription": {
+  "message": "Tidies and renames your downloads with Claude or OpenAI, under your control."
+ },
+ "stateOn": {
+  "message": "Sorting on"
+ },
+ "stateOff": {
+  "message": "Paused"
+ },
+ "pause": {
+  "message": "Pause"
+ },
+ "resume": {
+  "message": "Resume sorting"
+ },
+ "options": {
+  "message": "Options"
+ },
+ "noKey": {
+  "message": "Add an API key and accept data sharing in the options to get started."
+ },
+ "latest": {
+  "message": "Latest downloads"
+ },
+ "downloads": {
+  "message": "Downloads"
+ },
+ "openDownloads": {
+  "message": "Open the Downloads folder"
+ },
+ "empty": {
+  "message": "Your next downloads will appear here."
+ },
+ "inProgress": {
+  "message": "Downloading"
+ },
+ "showInFolder": {
+  "message": "Show in folder\n$1"
+ },
+ "analyzing": {
+  "message": "Finding the right folder…"
+ },
+ "folder": {
+  "message": "Folder"
+ },
+ "fileName": {
+  "message": "File name"
+ },
+ "accept": {
+  "message": "Accept"
+ },
+ "acceptIn": {
+  "message": "Accept ($1 s)"
+ },
+ "refuse": {
+  "message": "Decline"
+ },
+ "refuseTitle": {
+  "message": "Keep the original name, in Downloads"
+ },
+ "saveAs": {
+  "message": "Save as…"
+ },
+ "statusRoot": {
+  "message": "Directly in Downloads"
+ },
+ "statusExisting": {
+  "message": "Existing folder"
+ },
+ "statusNewIn": {
+  "message": "New folder, created in “$1”"
+ },
+ "statusNew": {
+  "message": "New folder, created in Downloads"
+ },
+ "optionsTitle": {
+  "message": "TidyDrop options"
+ },
+ "fileAccess": {
+  "message": "Optional. Without this access, TidyDrop still sorts your downloads, but it only sees the folders where it has already placed files and never reads their content. A file accepted after 15 s or “Saved as…” then stays in Downloads."
+ },
+ "fileAccessButton": {
+  "message": "Turn on “Allow access to file URLs”"
+ },
+ "model": {
+  "message": "Model"
+ },
+ "provider": {
+  "message": "Provider"
+ },
+ "apiKey": {
+  "message": "API key"
+ },
+ "apiKeyNote": {
+  "message": "Stored unencrypted in this Chrome profile, and only sent to the chosen provider."
+ },
+ "refresh": {
+  "message": "Refresh list"
+ },
+ "cheap": {
+  "message": "$1 (low cost)"
+ },
+ "enterKey": {
+  "message": "Enter your API key to see all the models on your account."
+ },
+ "loadingModels": {
+  "message": "Loading models…"
+ },
+ "keyValid": {
+  "message": "Valid key, $1 models available."
+ },
+ "keyValidMissing": {
+  "message": "Valid key, but the selected model isn’t available on this account. Choose another one."
+ },
+ "dataSent": {
+  "message": "Data sent"
+ },
+ "sentIntro": {
+  "message": "To suggest a folder and a name, TidyDrop sends the following to $1 for each download:"
+ },
+ "sent1": {
+  "message": "the file name, type and size;"
+ },
+ "sent2": {
+  "message": "the download address, without its parameters (nothing after “?” or “#”);"
+ },
+ "sent3": {
+  "message": "the names of your folders in Downloads, never the names of your other files;"
+ },
+ "sent4": {
+  "message": "the file content, only if you turn it on below."
+ },
+ "sentNothing": {
+  "message": "Nothing is sent in incognito windows, while paused, or for excluded sites and extensions. Nothing is sent to the TidyDrop developer."
+ },
+ "privacyLink": {
+  "message": "Privacy policy"
+ },
+ "privacyUrl": {
+  "message": "https://github.com/tom-fougere/TidyDrop/blob/main/PRIVACY.md"
+ },
+ "consent": {
+  "message": "I agree that this information is sent to $1"
+ },
+ "sorting": {
+  "message": "Sorting"
+ },
+ "sortingIntro": {
+  "message": "TidyDrop remembers the folders where it placed files and reuses them when they suit a new download. Otherwise, it suggests creating one. With access to file URLs, it also sees the other folders in Downloads."
+ },
+ "namingRule": {
+  "message": "Rule for file names"
+ },
+ "folderRule": {
+  "message": "Rule for new folders"
+ },
+ "rulesNote": {
+  "message": "Your existing folders always come first. Clear a field to restore its original rule."
+ },
+ "foldersFound": {
+  "message": "$1 folders found"
+ },
+ "folderFound": {
+  "message": "1 folder found"
+ },
+ "noFolders": {
+  "message": "No folders yet"
+ },
+ "foldersIn": {
+  "message": "$1 in $2"
+ },
+ "foldersKnown": {
+  "message": "$1 among those where TidyDrop has already placed files"
+ },
+ "content": {
+  "message": "File content"
+ },
+ "readContent": {
+  "message": "Send the content to the provider for better names"
+ },
+ "kinds": {
+  "message": "Only for these types, up to 5 MB"
+ },
+ "kindImages": {
+  "message": "Images (whole file)"
+ },
+ "kindTexts": {
+  "message": "Text: txt, csv, md, json, html, eml… (first 8,000 characters)"
+ },
+ "exclusions": {
+  "message": "Exclusions"
+ },
+ "excludedSites": {
+  "message": "Ignored sites, one per line"
+ },
+ "excludedSitesPlaceholder": {
+  "message": "mybank.com"
+ },
+ "excludedExtensions": {
+  "message": "Ignored file extensions"
+ },
+ "excludedNote": {
+  "message": "Nothing is sent to the LLM for these sites and files."
+ },
+ "save": {
+  "message": "Save"
+ },
+ "saved": {
+  "message": "Settings saved."
+ },
+ "savedNoKey": {
+  "message": "Saved. Without an API key, downloads are not sorted."
+ },
+ "savedNoConsent": {
+  "message": "Saved. Without your consent to send the information, downloads are not sorted."
+ },
+ "errSlow": {
+  "message": "The LLM is taking too long to respond."
+ },
+ "errConnect": {
+  "message": "Can’t reach the LLM."
+ },
+ "err401": {
+  "message": "API key rejected. Check it in the options."
+ },
+ "err403": {
+  "message": "This API key has no access to this model."
+ },
+ "err404": {
+  "message": "Model not found. Choose another one in the options."
+ },
+ "err429": {
+  "message": "Usage limit reached or credit used up at the provider."
+ },
+ "errStatus": {
+  "message": "LLM error $1. $2"
+ },
+ "errRefusal": {
+  "message": "The LLM refused to analyze this file."
+ },
+ "errUnreadable": {
+  "message": "Incomplete or unreadable LLM response."
+ },
+ "errUnexpected": {
+  "message": "Unexpected LLM response."
+ },
+ "errNoRoot": {
+  "message": "Downloads folder not found. Turn off “Ask where to save each file before downloading” in Chrome settings."
+ },
+ "noWindow": {
+  "message": "The review window couldn’t open. The file keeps its original name."
+ },
+ "stayedNoAccess": {
+  "message": "“$1” stayed in Downloads. Allow access to file URLs in the TidyDrop options."
+ },
+ "originalNotRemoved": {
+  "message": "“$1” is sorted, but the original couldn’t be removed from Downloads."
+ },
+ "saveCancelled": {
+  "message": "Save cancelled. “$1” stays in Downloads."
+ },
+ "notSorted": {
+  "message": "“$1” couldn’t be sorted. It stays in Downloads."
+ },
+ "contentNote": {
+  "message": "Off by default. When on, the whole file goes to the provider along with its name, so the model can read a bill or a document and find its date and issuer. Only for the types checked below, never beyond 5 MB, and only with “Allow access to file URLs” turned on, since TidyDrop has to read the file on disk. The file first lands in Downloads, then is moved once the suggestion is accepted. Each request costs a little more at the provider."
+ },
+ "kindPdf": {
+  "message": "PDF (whole file)"
+ }
+}

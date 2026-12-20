@@ -1,62 +1,72 @@
 # TidyDrop
 
-Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
+*English · [Français](README.fr.md)*
 
-À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
+Chrome extension that sorts and renames your downloads with Claude or OpenAI.
 
-- **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
-- **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
-- **enregistrer sous…** : la boîte de dialogue habituelle s'ouvre, pour n'importe quel dossier du PC.
+For each download, TidyDrop looks at the folders where it has already placed files and suggests the most relevant one, with a new name. If none fits, it suggests creating one and labels it "New folder". The suggestion appears in the popup under the extension icon. With no action within 10 s, it is applied. You can also:
 
-Chrome ferme la mini-page dès que vous cliquez ailleurs. Cela ne vaut pas refus : la proposition, avec vos corrections, est appliquée à la fin du compte à rebours. D'ici là, l'icône affiche le nombre de fichiers en attente et un clic rouvre la proposition. Si Chrome ne peut pas ouvrir la mini-page, une petite fenêtre la remplace.
+- **edit** the folder or the name: the countdown stops;
+- **decline**: the file goes to Downloads with its original name;
+- **save as…**: the usual dialog opens, for any folder on your computer.
 
-## Noms
+Chrome closes the popup as soon as you click elsewhere. That does not count as declining: the suggestion, with your edits, is applied when the countdown ends. Until then, the icon shows the number of pending files and a click reopens the suggestion. If Chrome can't open the popup, a small window replaces it.
 
-Quand le nom comporte une date, elle est placée en tête au format AAAAMMJJ, par exemple « 20261219 Facture EDF » (AAAAMM ou AAAA si le jour ou le mois manque). Les dossiers créés ne contiennent jamais de date.
+## Language
 
-## Mini-page
+The extension follows Chrome's language: French if Chrome is in French, English otherwise. The default rules, and therefore the suggested folders and names, use the same language.
 
-Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). En haut, l'état (« Rangement actif » ou « En pause ») avec les icônes ⏸ et ⚙ (options) ; le lien Téléchargements est à côté de la liste.
+## Names
 
-## Dossiers mémorisés
+When a name includes a date, it goes first as YYYYMMDD, for example "20261219 Electricity bill" (YYYYMM or YYYY if the day or month is missing). Created folders never contain a date.
 
-TidyDrop retient chaque dossier où il range un fichier, et le propose de nouveau quand il convient. Il l'oublie quand Chrome signale que les fichiers qu'il y a rangés n'existent plus, par exemple si vous avez supprimé le dossier. Avec l'accès aux URL de fichier, il voit aussi les dossiers que vous avez créés vous-même dans Téléchargements.
+## Popup
+
+With no download in progress, clicking the TidyDrop icon shows the last 3 downloads, grouped by folder: the folder once (nothing at the root of Downloads, the full path elsewhere), then its files. At the top, the state ("Sorting on" or "Paused") with the ⏸ and ⚙ (options) icons; the Downloads link sits next to the list.
+
+## Remembered folders
+
+TidyDrop remembers each folder where it places a file and suggests it again when it fits. It forgets it when Chrome reports that the files it placed there no longer exist, for example if you deleted the folder. With access to file URLs, it also sees the folders you created yourself in Downloads.
 
 ## Installation
 
-1. Ouvrez `chrome://extensions` et activez le **Mode développeur**.
-2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
-3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), choisissez un modèle dans la liste de votre compte, cochez l'accord sous « Données envoyées », puis **Enregistrer**.
+From the Chrome Web Store, or for development:
 
-Facultatif : « Autoriser l'accès aux URL de fichier », dans la page de l'extension, permet de voir tous vos dossiers, de lire le contenu des fichiers et de ranger un fichier validé après 15 s ou « Enregistré sous… ». Sans lui, ces fichiers restent dans Téléchargements. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and pick this folder.
 
-## Ce qui est envoyé au LLM
+Then, in the options page that opens by itself, enter your API key ([Claude](https://platform.claude.com/settings/keys) or [OpenAI](https://platform.openai.com/api-keys)), pick a model from your account's list, tick the consent box under "Data sent", then **Save**.
 
-Nom du fichier, type, taille, adresse sans ses paramètres et noms des dossiers mémorisés ou présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+Optional: "Allow access to file URLs", on the extension's page, lets TidyDrop see all your folders, read file content and sort a file accepted after 15 s or "Saved as…". Without it, those files stay in Downloads. Also turn off "Ask where to save each file before downloading" in Chrome settings, otherwise you will be asked twice and TidyDrop may not find your folders.
 
-Rien n'est envoyé avant d'avoir coché l'accord dans les options, ni pour les sites et extensions exclus, en pause ou en navigation privée. Rien n'est envoyé à l'auteur de TidyDrop. La clé API est enregistrée sans chiffrement dans le profil Chrome. Détails dans la [politique de confidentialité](PRIVACY.md).
+## What is sent to the LLM
 
-## Limites
+File name, type, size, address without its parameters, and the names of remembered folders or folders in Downloads (3 levels, 400 at most; never the names of other files). File **content** is only sent if you turn on the option, for PDFs, images and text files up to 5 MB.
 
-- Le rangement automatique reste dans Téléchargements et ses sous-dossiers : c'est une règle de Chrome.
-- Chrome n'attend un nom que 15 s. Au-delà, le fichier arrive dans Téléchargements, puis TidyDrop le déplace.
-- « Enregistrer sous… » s'ouvre une fois le téléchargement terminé, ce qui se remarque sur les gros fichiers.
-- Si une autre extension lance un téléchargement en imposant un nom, Chrome peut ignorer ce nom tant que TidyDrop est installée.
+Nothing is sent before you tick the consent box in the options, nor for excluded sites and extensions, while paused or in incognito windows. Nothing is sent to the TidyDrop developer. The API key is stored unencrypted in the Chrome profile. Details in the [privacy policy](PRIVACY.md).
 
-## Développement
+## Limits
 
-JavaScript sans dépendance ni étape de build. Fonctionnement détaillé dans [docs/PLAN.md](docs/PLAN.md).
+- Automatic sorting stays inside Downloads and its subfolders: that's a Chrome rule.
+- Chrome only waits 15 s for a name. After that, the file lands in Downloads, then TidyDrop moves it.
+- "Save as…" opens once the download is finished, which shows on large files.
+- If another extension starts a download with a forced name, Chrome may ignore that name while TidyDrop is installed.
 
-```
-python tests/run.py                          # vrai Chrome sans affichage, faux LLM
-HEADED=1 ONLY=dialogue python tests/run.py   # vraie mini-page et vraie boîte « Enregistrer sous » (Windows)
-```
+## Development
 
-Publication sur le Chrome Web Store : textes, justifications et étapes dans [store/FICHE.md](store/FICHE.md).
+Plain JavaScript, no dependencies, no build step. Interface texts live in `_locales/en` and `_locales/fr`. How it works: [docs/PLAN.md](docs/PLAN.md).
 
 ```
-python tools/store-images.py   # captures et vignettes du store (store/images), faux site et faux LLM
-python tools/package.py        # dist/tidydrop-<version>.zip, à envoyer sur le store
+python tests/run.py                          # real headless Chrome (in French), fake LLM
+HEADED=1 ONLY=dialogue python tests/run.py   # real popup and real "Save as" dialog (Windows)
 ```
 
-`main` reste installable. Chaque évolution passe par une branche `feat/…` ou `fix/…`.
+Publishing on the Chrome Web Store: texts, permission justifications and steps in [store/FICHE.md](store/FICHE.md) (in French).
+
+```
+python tools/store-images.py                 # store screenshots and tiles in English (store/images/en), fake site and fake LLM
+LANG_STORE=fr python tools/store-images.py   # the same in French (store/images/fr)
+python tools/package.py                      # dist/tidydrop-<version>.zip, to upload to the store
+```
+
+`main` always stays installable. Each change goes through a `feat/…` or `fix/…` branch.
