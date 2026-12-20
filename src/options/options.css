@@ -23,5 +23,3 @@ a { color: var(--accent); }
 #sent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 footer { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0; background: var(--bg); border-top: 1px solid var(--line); }
 @media (max-width: 620px) { section { grid-template-columns: 1fr; } }
-.countdown { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.countdown input { width: 80px; }

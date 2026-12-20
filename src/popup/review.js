@@ -5,7 +5,6 @@ import { localizePage, t } from '../lib/i18n.js';
 
 const review = document.querySelector('#review');
 const list = document.querySelector('#cards');
-const holdButton = document.querySelector('#hold');
 const template = document.querySelector('#card');
 localizePage(template.content);
 const home = document.querySelector('#home');
@@ -34,19 +33,17 @@ function createCard(job) {
   });
   $('.refuse').addEventListener('click', () => send('refuse'));
   $('.save-as').addEventListener('click', () => send('saveAs'));
-  // Dès que l'utilisateur touche à un champ, on lui laisse tout son temps.
-  $('.proposal').addEventListener('pointerdown', () => send('hold'));
-  $('.proposal').addEventListener('focusin', () => send('hold'));
   // La croix refuse le dossier : le fichier, renommé, ira à la racine de Téléchargements.
   $('.clear').addEventListener('click', () => {
     form.elements.folder.value = '';
     form.elements.name.focus();
     showFolderStatus(cards.get(job.id));
-    send('hold');
+    send('edit');
   });
+  // Le compte à rebours continue : il appliquera ce qui est saisi.
   $('.proposal').addEventListener('input', () => {
     showFolderStatus(cards.get(job.id));
-    send('hold');
+    send('edit');
   });
   // Les champs ont une valeur utile même si l'on choisit pendant l'analyse.
   form.elements.name.value = job.name;
@@ -73,26 +70,8 @@ function render({ jobs }) {
     card.job = job;
     if (job.status !== 'analyzing' && (isFirstProposal || isNew)) showProposal(card);
   }
-  showHold(jobs);
   tick();
 }
-
-/** Pause de tous les comptes à rebours, comme le bouton pause de l'accueil. */
-function showHold(jobs) {
-  const held = jobs.length > 0 && jobs.every((job) => job.held);
-  holdButton.setAttribute('aria-pressed', String(held));
-  holdButton.title = t(held ? 'resumeCountdown' : 'holdCountdown');
-  holdButton.setAttribute('aria-label', holdButton.title);
-  review.querySelector('.state').classList.toggle('off', held);
-  review.querySelector('.state [data-i18n]').textContent = t(held ? 'countdownHeld' : 'proposed');
-}
-
-holdButton.addEventListener('click', () => {
-  const type = holdButton.getAttribute('aria-pressed') === 'true' ? 'resume' : 'hold';
-  for (const { form, job } of cards.values()) {
-    port.postMessage({ type, id: job.id, folder: form.elements.folder.value, name: form.elements.name.value });
-  }
-});
 
 function showProposal({ form, $, job }) {
   $('.analyzing').hidden = true;

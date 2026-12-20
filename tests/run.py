@@ -209,7 +209,7 @@ def test_correction_gardee(env):
     env.ready(page)
     values = env.c.ev(page, "(() => { const f = document.querySelector('form').elements; return [f.folder.value, f.name.value, document.querySelector('#home').hidden]; })()")
     assert values == ['photos', 'Corrigé', True], values
-    expect(env, 'Photos/Corrigé.pdf', wait=14)
+    expect(env, 'Photos/Corrigé.pdf', wait=17)
     env.until(lambda: env.js('chrome.action.getBadgeText({})') == '')
 
 
@@ -252,7 +252,7 @@ def test_chemins_dangereux(env):
                  'x.fr/a/b.pdf'], r
 
 
-def test_valide_par_defaut_apres_10s(env):
+def test_valide_par_defaut_avant_15s(env):
     env.setup()
     env.download('fac_0392.pdf?token=secret')
     start = time.time()
@@ -260,8 +260,8 @@ def test_valide_par_defaut_apres_10s(env):
     env.ready(session)
     time.sleep(.4)
     env.shot(session, 'proposition')
-    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=14)
-    assert 9 < time.time() - start < 12.5, time.time() - start
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=17)
+    assert 12.5 < time.time() - start < 16, time.time() - start
     call = env.js('calls[0]')
     sent = json.dumps(call['body'], ensure_ascii=False)
     # Ni les paramètres de l'adresse, ni le titre des onglets (pas de permission « tabs »).
@@ -326,35 +326,19 @@ def test_valider_tout_de_suite(env):
     expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=3)
 
 
-def test_pause_du_compte_a_rebours(env):
-    """Le bouton pause de la proposition suspend la validation, puis la reprend."""
+def test_saisie_sans_pause(env):
+    """Modifier un champ n'arrête pas le compte à rebours : la saisie part à temps, sans copie ni déplacement."""
     env.setup()
     env.download('a.pdf')
+    start = time.time()
     session = env.review()
     env.ready(session)
-    held = lambda: env.c.ev(session, "[document.querySelector('#hold').getAttribute('aria-pressed'), document.querySelector('#review .state').textContent]")
-    assert held() == ['false', 'Rangement proposé'], held()
-    click(env, session, '#hold')
-    env.until(lambda: held() == ['true', 'Compte à rebours en pause'])
-    env.shot(session, 'proposition-pause')
-    time.sleep(12)
-    assert not any(f.startswith('Factures/') for f in files()), files()
-    click(env, session, '#hold')
-    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=13)
-
-
-def test_focus_met_en_pause(env):
-    """Placer le curseur dans un champ suffit à suspendre la validation."""
-    env.setup()
-    env.download('a.pdf')
-    session = env.review()
-    env.ready(session)
-    env.c.ev(session, "document.querySelector('form').elements.name.focus()")
-    env.until(lambda: env.c.ev(session, "document.querySelector('#hold').getAttribute('aria-pressed')") == 'true')
-    time.sleep(12)
-    assert not any(f.startswith('Factures/') for f in files()), files()
-    click(env, session, '.accept')
-    expect(env, 'Factures/Facture EDF mars 2026.pdf')
+    env.c.ev(session, """(() => { const f = document.querySelector('form').elements; f.name.focus(); f.folder.value = 'Perso'; f.name.value = 'Saisi';
+      f.name.dispatchEvent(new Event('input', { bubbles: true })); })()""")
+    expect(env, 'Perso/Saisi.pdf', wait=16)
+    assert 12.5 < time.time() - start < 16, time.time() - start
+    items = env.js("chrome.downloads.search({}).then((l) => l.map((i) => i.url))")
+    assert len(items) == 1 and items[0].startswith('http'), items
 
 
 def test_croix_refuse_le_dossier(env):
@@ -369,17 +353,6 @@ def test_croix_refuse_le_dossier(env):
     env.shot(session, 'proposition-sans-dossier')
     click(env, session, '.accept')
     expect(env, 'Facture EDF mars 2026.pdf')
-
-
-def test_duree_du_compte_a_rebours(env):
-    """La durée réglée dans les options remplace les 10 s par défaut."""
-    env.setup(countdown=4)
-    env.download('a.pdf')
-    start = time.time()
-    session = env.review()
-    env.ready(session)
-    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=8)
-    assert time.time() - start < 7, time.time() - start
 
 
 def test_refuser(env):
@@ -403,16 +376,15 @@ def test_refuser_pendant_analyse(env):
 
 
 def test_correction_apres_15s(env):
-    """La saisie suspend le compte à rebours ; Chrome a déjà enregistré, on déplace."""
-    env.setup()
+    """Proposition trop tardive pour Chrome : le fichier est déjà enregistré, on le déplace."""
+    env.setup({'delay': 10500})
     env.download('a.pdf')
     session = env.review()
-    env.ready(session)
+    env.ready(session, 14)
     env.c.ev(session, """(() => { const f = document.querySelector('form').elements;
       f.folder.value = 'factures/2026'; f.name.value = 'Élec 100% #1.pdf';
       f.name.dispatchEvent(new Event('input', { bubbles: true })); })()""")
-    time.sleep(17)
-    assert files() == ['a.pdf'], files()
+    env.until(lambda: files() == ['a.pdf'])
     env.shot(session, 'correction')
     click(env, session, '.accept')
     expect(env, 'factures/2026/Élec 100% #1.pdf')
@@ -420,9 +392,9 @@ def test_correction_apres_15s(env):
 
 
 def test_llm_lent(env):
-    env.setup({'delay': 9000})
+    env.setup({'delay': 10500})
     env.download('a.pdf')
-    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=26)
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=32)
 
 
 def test_marque_du_web(env):
@@ -433,9 +405,9 @@ def test_marque_du_web(env):
     env.ready(session)
     click(env, session, '.accept')
     expect(env, 'Textes/Direct.docx')
-    env.setup({'delay': 5000, 'reply': {'folder': 'Textes', 'name': 'Copie', 'reason': ''}})
+    env.setup({'delay': 10500, 'reply': {'folder': 'Textes', 'name': 'Copie', 'reason': ''}})
     env.download('a.docx')
-    expect(env, 'Textes/Copie.docx', wait=22)
+    expect(env, 'Textes/Copie.docx', wait=32)
     assert 'ZoneId=3' in (zone('Textes/Copie.docx') or ''), zone('Textes/Copie.docx')
 
 
@@ -453,7 +425,7 @@ def test_erreur_llm(env):
     env.ready(session)
     env.shot(session, 'erreur')
     assert 'Clé API refusée' in env.c.ev(session, 'document.body.innerText')
-    expect(env, 'a.pdf', wait=14)
+    expect(env, 'a.pdf', wait=17)
 
 
 def test_reponse_illisible_ou_hostile(env):
@@ -493,7 +465,7 @@ def test_fermeture_fenetre(env):
     env.ready(session)
     target = next(t for t in env.targets() if 'popup/popup.html' in t['url'])
     env.c.call('Target.closeTarget', targetId=target['targetId'])
-    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=13)
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=17)
 
 
 def test_exclusions_pause_sans_cle(env):
@@ -757,13 +729,12 @@ def test_pages(env):
         env.shot(session, page.split('/')[0])
         if 'options' in page:
             env.c.ev(session, """(() => { const f = document.querySelector('form').elements;
-              f.excludedSites.value = 'https://www.MaBanque.fr/compte'; f.excludedExtensions.value = '.ISO, torrent'; f.countdown.value = '6';
+              f.excludedSites.value = 'https://www.MaBanque.fr/compte'; f.excludedExtensions.value = '.ISO, torrent';
               document.querySelector('form').requestSubmit(); })()""")
             time.sleep(.5)
             saved = env.js("chrome.storage.local.get('settings')")['settings']
             assert saved['excludedSites'] == ['mabanque.fr'] and saved['excludedExtensions'] == ['iso', 'torrent'], saved
             assert saved['keys']['claude'] == 'cle-test' and saved['consent']['claude'], saved
-            assert saved['countdown'] == 6, saved
             # Sans l'accord, rien ne part : l'enregistrement le signale.
             env.c.ev(session, "(() => { document.querySelector('[name=consent]').click(); document.querySelector('form').requestSubmit(); })()")
             time.sleep(.5)

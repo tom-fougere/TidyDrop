@@ -1,6 +1,6 @@
 import { readFolders } from '../lib/folders.js';
 import { listModels, PROVIDERS } from '../lib/providers.js';
-import { countdownMs, DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
+import { DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
 import { reportPageTheme } from '../lib/offscreen.js';
 import { localizePage, t } from '../lib/i18n.js';
 
@@ -90,7 +90,6 @@ async function showFolders() {
 }
 
 showProvider();
-f.countdown.value = settings.countdown;
 f.namingRule.value = settings.namingRule;
 f.folderRule.value = settings.folderRule;
 f.readContent.checked = settings.readContent;
@@ -123,7 +122,6 @@ form.addEventListener('submit', async (event) => {
     keys,
     models,
     consent,
-    countdown: countdownMs({ countdown: f.countdown.value }) / 1000,
     namingRule: f.namingRule.value.trim() || DEFAULTS.namingRule,
     folderRule: f.folderRule.value.trim() || DEFAULTS.folderRule,
     readContent: f.readContent.checked,
@@ -132,7 +130,6 @@ form.addEventListener('submit', async (event) => {
       .map((site) => site.toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/^(\*\.|www\.)/, '')),
     excludedExtensions: f.excludedExtensions.value.toLowerCase().split(/[\s,;]+/).map((e) => e.replace(/^\./, '')).filter(Boolean),
   });
-  f.countdown.value = countdownMs({ countdown: f.countdown.value }) / 1000;
   for (const rule of ['namingRule', 'folderRule']) {
     if (!f[rule].value.trim()) f[rule].value = DEFAULTS[rule];
   }

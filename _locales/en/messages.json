@@ -272,25 +272,7 @@
  "proposed": {
   "message": "Suggested folder"
  },
- "countdownHeld": {
-  "message": "Countdown paused"
- },
- "holdCountdown": {
-  "message": "Pause the countdown"
- },
- "resumeCountdown": {
-  "message": "Resume the countdown"
- },
  "clearFolder": {
   "message": "No folder: keep the file in Downloads"
- },
- "countdown": {
-  "message": "Automatic validation"
- },
- "seconds": {
-  "message": "seconds"
- },
- "countdownNote": {
-  "message": "Time before a suggestion is applied on its own, from 3 to 120 s. Clicking in a field pauses it."
  }
 }

@@ -7,12 +7,16 @@ import {
 } from './lib/paths.js';
 import { describeFile, systemPrompt } from './lib/prompt.js';
 import { classify } from './lib/providers.js';
-import { addHistory, countdownMs, getSettings, isReady } from './lib/settings.js';
+import { addHistory, getSettings, isReady } from './lib/settings.js';
 import { destinations, notify, scheduleMove } from './moves.js';
 import { ensureOffscreen, updateIcon } from './lib/offscreen.js';
 
-// Chrome cesse d'attendre le nom au bout de 15 s.
+// Chrome cesse d'attendre le nom au bout de 15 s : la proposition s'applique juste avant.
 const CHROME_LIMIT_MS = 14_000;
+// Sous ce délai, on n'aurait pas le temps de lire la proposition.
+const MIN_COUNTDOWN_MS = 5_000;
+// Trop tard pour Chrome : le fichier sera déplacé, rien ne presse.
+const LATE_COUNTDOWN_MS = 15_000;
 const LLM_TIMEOUT_MS = 25_000;
 
 /** Propositions en cours, par identifiant de téléchargement. */
@@ -72,9 +76,9 @@ async function intercept(item, suggest, deadline) {
     reason: '',
     folders: [],
     expiresAt: null,
-    held: false,
-    countdown: countdownMs(settings),
+    countdown: 0,
     suggest,
+    deadline,
     limitTimer: setTimeout(() => land(job), deadline - Date.now()),
   };
   jobs.set(job.id, job);
@@ -118,7 +122,7 @@ async function analyze(job, settings) {
     job.reason = error.message;
   }
   if (!jobs.has(job.id)) return;
-  if (!job.held) startCountdown(job);
+  startCountdown(job);
   broadcast();
 }
 
@@ -139,14 +143,13 @@ async function loadAttachment(job, settings) {
 }
 
 function startCountdown(job) {
+  const left = job.suggest ? job.deadline - Date.now() : 0;
+  const inTime = left >= MIN_COUNTDOWN_MS;
+  // La fin du compte à rebours donne son nom au fichier, à la place de land().
+  if (inTime) clearTimeout(job.limitTimer);
+  job.countdown = inTime ? left : LATE_COUNTDOWN_MS;
   job.expiresAt = Date.now() + job.countdown;
   job.timer = setTimeout(() => accept(job, job.folder, job.name), job.countdown);
-}
-
-function holdCountdown(job) {
-  clearTimeout(job.timer);
-  job.expiresAt = null;
-  job.held = true;
 }
 
 // ------------------------------------------------------------------- Décisions
@@ -205,8 +208,8 @@ chrome.downloads.onChanged.addListener((delta) => {
 // ------------------------------------------------------------------- Affichage
 
 function view(job) {
-  const { id, original, extension, host, status, folder, name, reason, folders, expiresAt, held, countdown } = job;
-  return { id, original, extension, host, status, folder, name, reason, folders, expiresAt, held, countdown };
+  const { id, original, extension, host, status, folder, name, reason, folders, expiresAt, countdown } = job;
+  return { id, original, extension, host, status, folder, name, reason, folders, expiresAt, countdown };
 }
 
 function broadcast() {
@@ -278,36 +281,17 @@ chrome.windows.onRemoved.addListener((id) => {
   if (id === windowId) windowId = null;
 });
 
-/** Fermer la page ne vaut pas refus : une proposition en pause reprend son compte à rebours. */
-function resumeCountdowns() {
-  for (const job of jobs.values()) {
-    job.held = false;
-    if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
-  }
-}
-
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'review') return;
   ports.add(port);
-  port.onDisconnect.addListener(() => {
-    ports.delete(port);
-    if (!ports.size) resumeCountdowns();
-  });
+  port.onDisconnect.addListener(() => ports.delete(port));
   port.onMessage.addListener((message) => {
     const job = jobs.get(message.id);
     if (!job) return;
-    if (message.type === 'hold') {
-      holdCountdown(job);
-      // Chrome ferme la mini-page au moindre clic ailleurs : on garde la saisie.
+    if (message.type === 'edit') {
+      // Appliquée à la fin du compte à rebours, même si Chrome a fermé la mini-page entre-temps.
       job.folder = message.folder;
       job.name = message.name;
-      broadcast();
-    } else if (message.type === 'resume') {
-      job.held = false;
-      job.folder = message.folder;
-      job.name = message.name;
-      if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
-      broadcast();
     } else if (message.type === 'accept') accept(job, message.folder, message.name);
     else if (message.type === 'refuse') refuse(job);
     else if (message.type === 'saveAs') saveAs(job, message.name);
