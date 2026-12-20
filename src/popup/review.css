@@ -6,6 +6,7 @@
   padding: 16px;
 
   p { margin: 0; }
+  .bar { min-height: 45px; }
   #cards { display: grid; gap: 18px; }
   .card { display: grid; gap: 8px; min-width: 0; }
   .card + .card { padding-top: 16px; border-top: 1px solid var(--line); }
