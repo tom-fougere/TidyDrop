@@ -152,7 +152,7 @@ class Env:
 
     def shot(self, session, name):
         url = self.c.ev(session, 'location.href')
-        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (360, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
+        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (360, 400) if 'popup' in url else (1000, 1500)
         try:
             self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
         except RuntimeError:
@@ -603,71 +603,35 @@ def open_page(env, path, script=''):
     return tid, page
 
 
-def test_trier_existants(env):
-    env.setup(excludedExtensions=['iso'], enabled=False)
-    env.download('connu.pdf')  # connu de Chrome ; les suivants viennent d'un autre programme
-    expect(env, 'connu.pdf')
-    folders('Factures')
-    content = {'fac 1.pdf': b'un', 'fac 2.pdf': b'deux', 'Été #1 100%.docx': b'trois', 'garder.txt': b'quatre',
-               'image.iso': b'cinq', 'x.lnk': b'six', 'oubli.txt': b'sept'}
-    for name, data in content.items():
-        open(os.path.join(DL, name), 'wb').write(data)
-    tid, page = open_page(env, 'sort/sort.html', """
-      const real = window.fetch; window.calls = [];
-      window.fetch = async (url, init) => {
-        if (!String(url).startsWith('https://api.')) return real(url, init);
-        const sent = JSON.parse(JSON.parse(init.body).messages[0].content[0].text); calls.push(sent);
-        const fichiers = sent.fichiers.filter((f) => f.nom !== 'oubli.txt').map((f) => ({ numero: f.numero,
-          folder: f.nom.endsWith('.pdf') ? 'factures' : 'Voyages/Grèce', name: f.nom.startsWith('fac') ? 'Facture' : 'Rangé ' + f.nom }));
-        return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ fichiers }) }] }));
-      };""")
-    q = lambda js: env.c.ev(page, js)
-    env.until(lambda: q("document.querySelector('#analyze')?.textContent") == 'Analyser 6 fichiers')
-    env.shot(page, 'tri-debut')
-    assert q('calls.length') == 0
-    q("document.querySelector('#analyze').click()")
-    env.until(lambda: q("document.querySelector('#apply').textContent") == 'Ranger 5 fichiers' and not q("document.querySelector('#apply').disabled"))
-    sent = q('calls[0]')
-    assert sent['dossiers_existants'] == ['Factures'] and 'image.iso' not in str(sent), sent
-    assert next(f for f in sent['fichiers'] if f['nom'] == 'connu.pdf')['site'] == '127.0.0.1', sent
-    q("""[...document.querySelectorAll('#rows tr')].find((r) => r.textContent.includes('garder.txt')).querySelector('.pick input').click()""")
-    env.shot(page, 'tri-propositions')
-    assert len(files()) == 8, files()
-    q("document.querySelector('#apply').click()")
-    expect(env, 'Factures/Facture.pdf', 'Factures/Facture (1).pdf', 'Factures/Rangé connu.pdf',
-           'Voyages/Grèce/Rangé Été #1 100%.docx', 'garder.txt', 'image.iso', 'x.lnk', 'oubli.txt', wait=15)
-    env.until(lambda: q("document.querySelector('#intro').textContent") == '4 fichiers rangés.')
-    env.shot(page, 'tri-fin')
-    read = lambda name: open(os.path.join(DL, name), 'rb').read()
-    assert read('Factures/Facture.pdf') == b'un' and read('Factures/Facture (1).pdf') == b'deux'
-    assert read('Voyages/Grèce/Rangé Été #1 100%.docx') == b'trois'
-    assert env.js("chrome.downloads.search({ filenameRegex: 'Factures|Voyages|fac ' })") == []
-    env.c.call('Target.closeTarget', targetId=tid)
-
-
-def test_trier_echecs(env):
-    """LLM en panne : rien ne bouge. Copie impossible : l'original reste."""
+def test_dossiers_memorises(env):
+    """Sans accès aux fichiers, les dossiers déjà utilisés sont proposés ; un dossier supprimé est oublié."""
     env.setup()
-    open(os.path.join(DL, 'a.pdf'), 'wb').write(b'un')
-    reply = lambda status: """const real = window.fetch; window.fetch = async (u, i) => String(u).startsWith('https://api.')
-      ? new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"fichiers":[{"numero":1,"folder":"X","name":"b"}]}' }] }), { status: %d })
-      : real(u, i);""" % status
-    tid, page = open_page(env, 'sort/sort.html', reply(429))
-    q = lambda js: env.c.ev(page, js)
-    visible = lambda sel: q(f"(() => {{ const b = document.querySelector('{sel}'); return !!b && !b.hidden && !b.disabled; }})()")
-    env.until(lambda: visible('#analyze'))
-    q("document.querySelector('#analyze').click()")
-    env.until(lambda: 'Limite' in q("document.querySelector('#message').textContent"))
-    assert not visible('#apply') and visible('#analyze') and files() == ['a.pdf']
-    env.c.call('Target.closeTarget', targetId=tid)
-    tid, page = open_page(env, 'sort/sort.html', reply(200) + "chrome.downloads.download = async () => { throw new Error('disque plein'); };")
-    env.until(lambda: visible('#analyze'))
-    q("document.querySelector('#analyze').click()")
-    env.until(lambda: visible('#apply'))
-    q("document.querySelector('#apply').click()")
-    env.until(lambda: 'disque plein' in q("document.querySelector('#rows').textContent"))
-    assert files() == ['a.pdf'], files()
-    env.c.call('Target.closeTarget', targetId=tid)
+    env.js("self.realAccess = chrome.extension.isAllowedFileSchemeAccess; chrome.extension.isAllowedFileSchemeAccess = async () => false; 1")
+    try:
+        folders('Photos')  # invisible sans accès au disque
+        sent = []
+        for name, reply in (('a.pdf', 'Maison/Factures'), ('b.pdf', 'Voyages'), ('c.pdf', 'Voyages')):
+            env.js(f"mock.reply = {{ folder: '{reply}', name: '{name[0]}', reason: '' }}; 1")
+            env.download(name)
+            session = env.review()
+            env.ready(session)
+            sent.append(json.loads(env.js('calls.at(-1).body.messages[0].content[0].text'))['dossiers_existants'])
+            click(env, session, '.accept')
+            env.until(lambda: not any('popup/popup.html' in t['url'] for t in env.targets()))
+        expect(env, 'Maison/Factures/a.pdf', 'Voyages/b.pdf', 'Voyages/c.pdf')
+        assert sent == [[], ['Maison', 'Maison/Factures'], ['Maison', 'Voyages', 'Maison/Factures']], sent
+        shutil.rmtree(os.path.join(DL, 'Voyages'))
+        # Chrome revérifie la présence des fichiers à chaque recherche, au plus toutes les ~10 s.
+        env.until(lambda: env.js("chrome.downloads.search({ exists: false })"), 15)
+        env.download('d.pdf')
+        session = env.review()
+        env.ready(session)
+        sent = json.loads(env.js('calls.at(-1).body.messages[0].content[0].text'))['dossiers_existants']
+        assert sent == ['Maison', 'Maison/Factures'], sent
+        click(env, session, '.refuse')
+        expect(env, 'Maison/Factures/a.pdf', 'd.pdf')
+    finally:
+        env.js("chrome.extension.isAllowedFileSchemeAccess = self.realAccess; 1")
 
 
 def test_mini_page(env):
@@ -696,11 +660,7 @@ def test_mini_page(env):
     env.shot(page, 'mini-page-pause')
     q("document.querySelector('#pause').click()")
     env.until(lambda: env.js("chrome.storage.local.get('settings')")['settings'].get('enabled') is True)
-    q("document.querySelector('#sort').click()")
-    env.until(lambda: any('sort/sort.html' in t['url'] for t in env.targets()))
-    for t in env.targets():
-        if 'sort/sort.html' in t['url'] or 'popup/popup.html' in t['url']:
-            env.c.call('Target.closeTarget', targetId=t['targetId'])
+    env.c.call('Target.closeTarget', targetId=tid)
 
 
 def test_consignes(env):

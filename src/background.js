@@ -1,4 +1,5 @@
 import { contentKind, isReadableSize, readContent } from './lib/content.js';
+import { rememberFolder } from './lib/known.js';
 import { learnRoot, PROBE_NAME, PROBE_URL, readFolders, resolveFolder } from './lib/folders.js';
 import {
   basename, cleanStem, hostOf, isExcluded, joinPath, publicUrl, splitExtension,
@@ -181,6 +182,7 @@ async function accept(job, rawFolder, rawName) {
   placed.set(job.id, folder);
   job.suggest({ filename: joinPath(folder, filename), conflictAction: 'uniquify' });
   job.suggest = null;
+  await rememberFolder(folder, job.id);
   await addHistory({ id: job.id, from: job.original, to: joinPath(folder, filename) });
 }
 

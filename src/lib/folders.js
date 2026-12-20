@@ -1,8 +1,10 @@
-// Dossiers réellement présents dans Téléchargements, relus à chaque proposition.
+// Dossiers de Téléchargements, relus à chaque proposition : ceux que TidyDrop a
+// déjà utilisés (voir known.js) et, si l'accès aux fichiers est autorisé, ceux du disque.
 //
 // Chrome n'a pas d'API pour lister un dossier, mais une extension autorisée aux
 // URL de fichier reçoit, pour file:///dossier/, la page d'index de Chrome.
 
+import { knownFolders } from './known.js';
 import { cleanFolder, toFileUrl } from './paths.js';
 
 const MAX_DEPTH = 3;
@@ -87,19 +89,8 @@ async function subfolders(path) {
   return (await list(path)).filter((e) => e.isFolder && e.name !== 'node_modules').map((e) => e.name);
 }
 
-// Téléchargements en cours, fichiers système, et raccourcis que Chrome refuse d'écrire.
-const NOT_SORTABLE = /\.(crdownload|part|partial|tmp|download|ini|lnk|url|scf|db)$/i;
-
-/** Fichiers posés directement dans Téléchargements. */
-export async function looseFiles(root) {
-  return (await list(root)).filter((e) => !e.isFolder && !NOT_SORTABLE.test(e.name));
-}
-
 /** @returns {Promise<{root: string, folders: string[]}>} chemins relatifs, du moins au plus profond */
-export async function readFolders() {
-  if (!(await chrome.extension.isAllowedFileSchemeAccess())) {
-    throw new Error('TidyDrop ne peut pas lire vos dossiers. Activez l’accès aux fichiers dans les options.');
-  }
+async function readDisk() {
   let { downloadsRoot: root } = await chrome.storage.local.get('downloadsRoot');
   root ??= await findRoot();
   let level;
@@ -126,6 +117,26 @@ export async function readFolders() {
     level = next;
   }
   return { root, folders: folders.slice(0, MAX_FOLDERS) };
+}
+
+/**
+ * Dossiers proposés au LLM : ceux que TidyDrop a déjà utilisés, plus ceux du disque
+ * si l'accès aux URL de fichier est autorisé. Sans cet accès, root vaut null.
+ * @returns {Promise<{root: string | null, folders: string[]}>}
+ */
+export async function readFolders() {
+  const known = await knownFolders();
+  let disk = { root: null, folders: [] };
+  if (await chrome.extension.isAllowedFileSchemeAccess()) {
+    try {
+      disk = await readDisk();
+    } catch (error) {
+      // Le disque n'est qu'un complément : les dossiers mémorisés suffisent.
+      console.warn('TidyDrop', error);
+    }
+  }
+  const extra = known.filter((k) => !disk.folders.some((f) => same(f, k)));
+  return { root: disk.root, folders: [...disk.folders, ...extra].slice(0, MAX_FOLDERS) };
 }
 
 // ------------------------------------------------------------------ Correspondance

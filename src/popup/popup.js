@@ -24,17 +24,6 @@ $('#pause').addEventListener('click', async () => {
 $('#open-downloads').addEventListener('click', () => chrome.downloads.showDefaultFolder());
 $('#no-key').hidden = Boolean(settings.keys[settings.provider]);
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
-$('#sort').addEventListener('click', async () => {
-  const url = chrome.runtime.getURL('src/sort/sort.html');
-  const [tab] = await chrome.tabs.query({ url });
-  if (tab) {
-    await chrome.tabs.update(tab.id, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    await chrome.tabs.create({ url });
-  }
-  window.close();
-});
 
 /** Sous-dossier dans Téléchargements ('' à la racine), ou chemin complet ailleurs. */
 function folderOf(path) {

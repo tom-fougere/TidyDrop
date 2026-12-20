@@ -13,33 +13,11 @@ export const SCHEMA = {
   additionalProperties: false,
 };
 
-/** Propositions pour plusieurs fichiers déjà présents. */
-export const BATCH_SCHEMA = {
-  type: 'object',
-  properties: {
-    fichiers: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          numero: { type: 'integer', description: 'Numéro du fichier reçu.' },
-          folder: SCHEMA.properties.folder,
-          name: SCHEMA.properties.name,
-        },
-        required: ['numero', 'folder', 'name'],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ['fichiers'],
-  additionalProperties: false,
-};
-
 export function systemPrompt({ namingRule, folderRule }) {
   return `Tu ranges les fichiers téléchargés par l'utilisateur : tu choisis pour chacun un dossier et un nom.
 
 Dossier :
-- « dossiers_existants » liste les dossiers présents sur le disque. Cherche d'abord parmi eux celui où l'utilisateur rangerait ce fichier, même si son nom n'est pas celui que tu aurais choisi. Prends le plus précis et recopie son chemin à l'identique.
+- « dossiers_existants » liste les dossiers déjà utilisés dans Téléchargements. Cherche d'abord parmi eux celui où l'utilisateur rangerait ce fichier, même si son nom n'est pas celui que tu aurais choisi. Prends le plus précis et recopie son chemin à l'identique.
 - Si aucun n'est pertinent, propose un nouveau dossier en suivant cette consigne de l'utilisateur, qui ne concerne que les dossiers à créer : ${folderRule}
 - Ne force pas un fichier dans un dossier sans rapport, et ne crée pas de doublon d'un dossier existant.
 - Un dossier que tu crées ne contient jamais de date, ni d'année.
@@ -71,13 +49,4 @@ export function describeFile(file, folders) {
     null,
     1,
   );
-}
-
-export function describeFiles(files, folders) {
-  return JSON.stringify({
-    consigne: 'Donne une proposition pour chaque numéro. Regroupe les fichiers semblables dans un même dossier.',
-    fichiers: files.map(({ number, name, host }) => ({ numero: number, nom: name, site: host || undefined })),
-    dossiers_existants: folders,
-    date_du_jour: new Date().toISOString().slice(0, 10),
-  });
 }
