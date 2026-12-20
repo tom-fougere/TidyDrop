@@ -1,7 +1,9 @@
 import { basename } from '../lib/paths.js';
 import { getSettings, saveSettings } from '../lib/settings.js';
+import { reportPageTheme } from '../lib/offscreen.js';
 
 const $ = (selector) => document.querySelector(selector);
+reportPageTheme();
 const settings = await getSettings();
 const { downloadsRoot = '' } = await chrome.storage.local.get('downloadsRoot');
 

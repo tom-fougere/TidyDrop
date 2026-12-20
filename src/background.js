@@ -7,6 +7,7 @@ import { describeFile, systemPrompt } from './lib/prompt.js';
 import { classify } from './lib/providers.js';
 import { addHistory, getSettings } from './lib/settings.js';
 import { destinations, notify, scheduleMove } from './moves.js';
+import { ensureOffscreen, updateIcon } from './lib/offscreen.js';
 
 const COUNTDOWN_MS = 10_000;
 // Chrome cesse d'attendre le nom au bout de 15 s.
@@ -340,3 +341,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.settings) updateBadge();
 });
 updateBadge();
+
+// Icône claire ou sombre selon le thème (voir updateIcon).
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type === 'theme') updateIcon({ system: message.dark });
+  if (message.type === 'theme-page') updateIcon({ page: message.dark });
+});
+ensureOffscreen();

@@ -9,6 +9,7 @@
 
 import { basename, joinPath, toFileUrl } from './lib/paths.js';
 import { addHistory } from './lib/settings.js';
+import { ensureOffscreen, resetOffscreen } from './lib/offscreen.js';
 
 const KEY = 'moves';
 
@@ -80,18 +81,12 @@ async function forget(move) {
   await store(rest);
   destinations.delete(move.copyUrl);
   // Fermer le document libère aussi les copies en mémoire.
-  if (!rest.length && (await chrome.offscreen.hasDocument())) await chrome.offscreen.closeDocument();
+  if (!rest.length) await resetOffscreen();
   return rest.length < moves.length;
 }
 
 async function readLocal(path) {
-  if (!(await chrome.offscreen.hasDocument())) {
-    await chrome.offscreen.createDocument({
-      url: 'src/offscreen/offscreen.html',
-      reasons: ['BLOBS'],
-      justification: 'Copier un fichier téléchargé vers le dossier choisi.',
-    });
-  }
+  await ensureOffscreen();
   const copy = await chrome.runtime.sendMessage({ target: 'offscreen', fileUrl: toFileUrl(path) });
   if (copy.error) throw new Error(copy.error);
   return copy;

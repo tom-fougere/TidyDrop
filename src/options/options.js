@@ -1,6 +1,9 @@
 import { readFolders } from '../lib/folders.js';
 import { listModels, PROVIDERS } from '../lib/providers.js';
 import { DEFAULTS, getSettings, saveSettings } from '../lib/settings.js';
+import { reportPageTheme } from '../lib/offscreen.js';
+
+reportPageTheme();
 
 const form = document.querySelector('#form');
 const f = form.elements;
