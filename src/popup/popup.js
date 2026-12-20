@@ -62,3 +62,18 @@ $('#latest').append(...items.map((item) => {
   li.append(button);
   return li;
 }));
+
+// Largeur fixe : un chemin trop long défile au survol pour se lire en entier.
+// Mesuré au survol, car l'accueil est encore masqué quand la liste est construite.
+function prepareScroll(span) {
+  const overflow = span.scrollWidth - span.clientWidth;
+  span.classList.toggle('scrolls', overflow > 0);
+  span.style.setProperty('--shift', `-${overflow}px`);
+  span.style.setProperty('--duration', `${Math.max(1.5, overflow / 45)}s`);
+}
+for (const button of document.querySelectorAll('#latest button')) {
+  const span = button.querySelector('.folder');
+  if (!span) continue;
+  button.addEventListener('pointerenter', () => prepareScroll(span));
+  button.addEventListener('focus', () => prepareScroll(span));
+}
