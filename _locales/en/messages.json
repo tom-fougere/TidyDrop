@@ -268,5 +268,11 @@
  },
  "kindPdf": {
   "message": "PDF (whole file)"
+ },
+ "proposed": {
+  "message": "Suggested folder"
+ },
+ "clearFolder": {
+  "message": "No folder: keep the file in Downloads"
  }
 }

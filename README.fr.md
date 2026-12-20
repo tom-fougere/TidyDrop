@@ -4,9 +4,9 @@
 
 Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
 
-À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
+À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction, elle est appliquée 15 s environ après le début du téléchargement, car Chrome n'attend pas plus longtemps. Vous pouvez aussi :
 
-- **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
+- **corriger** le dossier ou le nom, ou retirer le dossier avec la ✕ : le fichier reste alors dans Téléchargements, renommé. Le compte à rebours continue et applique ce que vous avez saisi ;
 - **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
 - **enregistrer sous…** : la boîte de dialogue habituelle s'ouvre, pour n'importe quel dossier du PC.
 
@@ -45,7 +45,7 @@ Rien n'est envoyé avant d'avoir coché l'accord dans les options, ni pour les s
 ## Limites
 
 - Le rangement automatique reste dans Téléchargements et ses sous-dossiers : c'est une règle de Chrome.
-- Chrome n'attend un nom que 15 s. Au-delà, le fichier arrive dans Téléchargements, puis TidyDrop le déplace.
+- Chrome n'attend un nom que 15 s. Si la proposition arrive trop tard, ou si TidyDrop lit le contenu, le fichier arrive d'abord dans Téléchargements, puis TidyDrop le déplace après 15 s.
 - « Enregistrer sous… » s'ouvre une fois le téléchargement terminé, ce qui se remarque sur les gros fichiers.
 - Si une autre extension lance un téléchargement en imposant un nom, Chrome peut ignorer ce nom tant que TidyDrop est installée.
 

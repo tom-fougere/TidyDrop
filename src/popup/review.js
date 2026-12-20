@@ -3,12 +3,12 @@
 import { resolveFolder } from '../lib/folders.js';
 import { localizePage, t } from '../lib/i18n.js';
 
-const list = document.querySelector('#review');
+const review = document.querySelector('#review');
+const list = document.querySelector('#cards');
 const template = document.querySelector('#card');
 localizePage(template.content);
 const home = document.querySelector('#home');
 const cards = new Map();
-let countdown = 10_000;
 let port;
 
 function connect() {
@@ -33,11 +33,17 @@ function createCard(job) {
   });
   $('.refuse').addEventListener('click', () => send('refuse'));
   $('.save-as').addEventListener('click', () => send('saveAs'));
-  // Dès que l'utilisateur corrige, on lui laisse tout son temps.
-  $('.proposal').addEventListener('pointerdown', () => send('hold'));
+  // La croix refuse le dossier : le fichier, renommé, ira à la racine de Téléchargements.
+  $('.clear').addEventListener('click', () => {
+    form.elements.folder.value = '';
+    form.elements.name.focus();
+    showFolderStatus(cards.get(job.id));
+    send('edit');
+  });
+  // Le compte à rebours continue : il appliquera ce qui est saisi.
   $('.proposal').addEventListener('input', () => {
     showFolderStatus(cards.get(job.id));
-    send('hold');
+    send('edit');
   });
   // Les champs ont une valeur utile même si l'on choisit pendant l'analyse.
   form.elements.name.value = job.name;
@@ -45,12 +51,11 @@ function createCard(job) {
   return { form, $, job };
 }
 
-function render({ jobs, countdown: total }) {
-  countdown = total;
+function render({ jobs }) {
   // Tout est décidé : la page se referme, comme elle s'était ouverte.
   if (cards.size && !jobs.length) return window.close();
   home.hidden = jobs.length > 0;
-  list.hidden = !jobs.length;
+  review.hidden = !jobs.length;
   for (const [id, card] of cards) {
     if (!jobs.some((job) => job.id === id)) {
       card.form.remove();
@@ -85,6 +90,7 @@ function showFolderStatus({ form, $, job }) {
   const { folder, parent, isNew } = resolveFolder(form.elements.folder.value, job.folders);
   const status = $('.status');
   status.classList.toggle('new', isNew);
+  status.classList.toggle('root', !folder);
   if (!folder) status.textContent = t('statusRoot');
   else if (!isNew) status.textContent = t('statusExisting');
   else if (parent) status.textContent = t('statusNewIn', parent);
@@ -95,7 +101,7 @@ function tick() {
   for (const { $, job } of cards.values()) {
     const left = job.expiresAt === null ? null : Math.max(0, job.expiresAt - Date.now());
     $('.label').textContent = left === null ? t('accept') : t('acceptIn', Math.ceil(left / 1000));
-    $('.fill').style.transform = `scaleX(${left === null ? 0 : left / countdown})`;
+    $('.fill').style.transform = `scaleX(${left === null ? 0 : left / job.countdown})`;
   }
 }
 
