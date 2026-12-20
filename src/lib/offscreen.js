@@ -23,7 +23,10 @@ export async function resetOffscreen() {
   await ensureOffscreen();
 }
 
+// Essai demandé par Tom : icône sombre en permanence. Remettre FORCE_THEME = null pour suivre le thème.
+const FORCE_THEME = 'dark';
+
 export function setIconTheme(dark) {
-  const theme = dark ? 'dark' : 'light';
+  const theme = FORCE_THEME ?? (dark ? 'dark' : 'light');
   return chrome.action.setIcon({ path: { 16: `/src/icons/${theme}/16.png`, 32: `/src/icons/${theme}/32.png` } });
 }
