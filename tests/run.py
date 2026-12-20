@@ -152,7 +152,7 @@ class Env:
 
     def shot(self, session, name):
         url = self.c.ev(session, 'location.href')
-        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (340, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
+        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (360, 400) if 'popup' in url else (1100, 640) if 'sort' in url else (1000, 1500)
         try:
             self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
         except RuntimeError:
