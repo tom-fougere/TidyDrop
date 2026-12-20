@@ -7,3 +7,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     .catch((error) => reply({ error: String(error) }));
   return true;
 });
+
+// Prévient le service worker du thème de Chrome, au chargement et à chaque changement.
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+const sendTheme = () => chrome.runtime.sendMessage({ type: 'theme', dark: scheme.matches }).catch(() => {});
+scheme.addEventListener('change', sendTheme);
+sendTheme();
