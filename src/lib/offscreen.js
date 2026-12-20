@@ -23,10 +23,21 @@ export async function resetOffscreen() {
   await ensureOffscreen();
 }
 
-// Essai demandé par Tom : icône sombre en permanence. Remettre FORCE_THEME = null pour suivre le thème.
-const FORCE_THEME = 'dark';
-
-export function setIconTheme(dark) {
-  const theme = FORCE_THEME ?? (dark ? 'dark' : 'light');
+// Le document invisible ne voit que le mode de Windows. Les pages de l'extension (popup, options,
+// tri) voient le vrai mode de Chrome. Si, la dernière fois qu'une page s'est ouverte, les deux
+// différaient, Chrome a un mode forcé (Clair ou Sombre) : on suit la page. Sinon on suit Windows.
+export async function updateIcon({ system, page }) {
+  const { iconTheme = {} } = await chrome.storage.local.get('iconTheme');
+  if (system !== undefined) iconTheme.system = system;
+  if (page !== undefined) Object.assign(iconTheme, { page, systemAtPage: iconTheme.system });
+  await chrome.storage.local.set({ iconTheme });
+  const forced = iconTheme.page !== undefined && iconTheme.systemAtPage !== undefined && iconTheme.page !== iconTheme.systemAtPage;
+  const dark = forced ? iconTheme.page : iconTheme.system ?? iconTheme.page ?? false;
+  const theme = dark ? 'dark' : 'light';
   return chrome.action.setIcon({ path: { 16: `/src/icons/${theme}/16.png`, 32: `/src/icons/${theme}/32.png` } });
+}
+
+/** À appeler depuis une page de l'extension : signale le mode réel de Chrome. */
+export function reportPageTheme() {
+  chrome.runtime.sendMessage({ type: 'theme-page', dark: matchMedia('(prefers-color-scheme: dark)').matches }).catch(() => {});
 }

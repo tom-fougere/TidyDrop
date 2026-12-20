@@ -7,9 +7,9 @@ const path = require('path');
 const svg = (fg, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2.2 1.6 19.6 19.6">
 <path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <g fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/></g></svg>`;
-const THEMES = { light: svg('#474747', '#1d5c43'), dark: svg('#6b7075', '#6fcf9f') };
-// Version utilisée pour les icônes du manifest (16/48/128) : sombre pour l'essai en cours.
-const ICON_THEME = 'dark';
+const THEMES = { light: svg('#474747', '#1d5c43'), dark: svg('#9aa0a6', '#6fcf9f') };
+// Version utilisée pour les icônes du manifest (16/48/128) : version claire.
+const ICON_THEME = 'light';
 const ICONS = path.join(__dirname, '..', 'src', 'icons');
 
 (async () => {

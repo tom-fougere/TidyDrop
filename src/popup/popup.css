@@ -1,27 +1,47 @@
-/* DA « Nuit » : la popup est toujours sombre, avec un accent vert sapin. */
+/* DA « Nuit » : accent vert sapin. La popup suit le mode clair/sombre de Chrome. */
 :root {
-  color-scheme: dark;
-  --bg: #101214;
-  --surface: #1a1d21;
-  --hover: #20242a;
-  --text: #eef1f3;
-  --muted: #8b939b;
-  --line: #2a2f35;
-  --line-strong: #3d444c;
-  --accent: #6fcf9f;
+  color-scheme: light dark;
+  --bg: #f6f8f7;
+  --surface: #ffffff;
+  --hover: #eef2f0;
+  --text: #17211d;
+  --muted: #5f6b66;
+  --line: #dde4e1;
+  --line-strong: #c3cdc9;
+  --accent: #1d5c43;
   --accent-deep: #1d5c43;
   --accent-soft: #277a57;
-  --on-accent: #e6fff2;
-  --amber-bg: #3a2a0c;
-  --amber-text: #ffc457;
-  --danger: #ff7a7a;
+  --on-accent: #ffffff;
+  --amber-bg: #fdeec8;
+  --amber-text: #8a5a00;
+  --danger: #b3261e;
+  --input-bg: #ffffff;
+  --icon-hover: #0000000d;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101214;
+    --surface: #1a1d21;
+    --hover: #20242a;
+    --text: #eef1f3;
+    --muted: #8b939b;
+    --line: #2a2f35;
+    --line-strong: #3d444c;
+    --accent: #6fcf9f;
+    --on-accent: #e6fff2;
+    --amber-bg: #3a2a0c;
+    --amber-text: #ffc457;
+    --danger: #ff7a7a;
+    --input-bg: #0c0e10;
+    --icon-hover: #ffffff0d;
+  }
 }
 button { border-radius: 8px; }
 button:hover { border-color: var(--line-strong); background: var(--hover); }
 button.primary { font-weight: 700; }
 button.primary:hover { background: #24704f; border-color: #24704f; }
-input:not([type=checkbox]) { border-radius: 8px; background: #0c0e10; }
+input:not([type=checkbox]) { border-radius: 8px; background: var(--input-bg); }
 
 #home {
   display: grid;
@@ -53,7 +73,7 @@ input:not([type=checkbox]) { border-radius: 8px; background: #0c0e10; }
   svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #options svg { width: 18px; height: 18px; }
   .icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
-  .icon:hover { border-color: transparent; background: #ffffff0d; color: var(--text); }
+  .icon:hover { border-color: transparent; background: var(--icon-hover); color: var(--text); }
   .with-icon { display: flex; align-items: center; justify-content: center; gap: 7px; }
   #sort { padding: 10px 14px; border-radius: 10px; }
   #pause[aria-pressed=true] { background: var(--amber-bg); color: var(--amber-text); }

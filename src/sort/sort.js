@@ -3,7 +3,10 @@ import { cleanStem, hostOf, isExcluded, splitExtension } from '../lib/paths.js';
 import { describeFiles, systemPrompt } from '../lib/prompt.js';
 import { classifyMany } from '../lib/providers.js';
 import { getSettings } from '../lib/settings.js';
+import { reportPageTheme } from '../lib/offscreen.js';
 import { moveExisting, StopError } from './move-existing.js';
+
+reportPageTheme();
 
 const BATCH = 25;
 const MAX_SIZE = 1024 ** 3;
