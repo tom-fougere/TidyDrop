@@ -50,16 +50,25 @@ const items = (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 3
   .filter((item) => item.filename && item.exists && item.state !== 'interrupted')
   .slice(0, 3);
 
-$('#empty').hidden = items.length > 0;
-$('#latest').append(...items.map((item) => {
-  const button = document.createElement('button');
-  button.title = `Afficher dans le dossier\n${item.filename}`;
-  button.append(line(basename(item.filename)));
+// Une tuile par dossier : le dossier une seule fois, puis ses fichiers, du plus récent au plus ancien.
+const groups = new Map();
+for (const item of items) {
   const folder = item.state === 'complete' ? folderOf(item.filename) : 'Téléchargement en cours';
-  if (folder) button.append(line(folder, 'muted folder'));
-  button.addEventListener('click', () => chrome.downloads.show(item.id));
+  if (!groups.has(folder)) groups.set(folder, []);
+  groups.get(folder).push(item);
+}
+
+$('#empty').hidden = items.length > 0;
+$('#latest').append(...[...groups].map(([folder, files]) => {
   const li = document.createElement('li');
-  li.append(button);
+  if (folder) li.append(line(folder, 'folder'));
+  li.append(...files.map((item) => {
+    const button = document.createElement('button');
+    button.title = `Afficher dans le dossier\n${item.filename}`;
+    button.append(line(basename(item.filename)));
+    button.addEventListener('click', () => chrome.downloads.show(item.id));
+    return button;
+  }));
   return li;
 }));
 
@@ -71,9 +80,9 @@ function prepareScroll(span) {
   span.style.setProperty('--shift', `-${overflow}px`);
   span.style.setProperty('--duration', `${Math.max(1.5, overflow / 45)}s`);
 }
-for (const button of document.querySelectorAll('#latest button')) {
-  const span = button.querySelector('.folder');
+for (const li of document.querySelectorAll('#latest li')) {
+  const span = li.querySelector('.folder');
   if (!span) continue;
-  button.addEventListener('pointerenter', () => prepareScroll(span));
-  button.addEventListener('focus', () => prepareScroll(span));
+  li.addEventListener('pointerenter', () => prepareScroll(span));
+  li.addEventListener('focusin', () => prepareScroll(span));
 }
