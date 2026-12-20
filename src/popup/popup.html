@@ -12,20 +12,20 @@
       <svg class="when-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3v10M10.5 3v10" stroke-width="2.4"/></svg>
       <svg class="when-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
     </button>
-    <button id="options" class="icon" title="Options" aria-label="Options">
+    <button id="options" class="icon" data-i18n-title="options" data-i18n-aria-label="options">
       <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
   </header>
-  <p id="no-key" hidden>Ajoutez une clé API et acceptez l’envoi des informations dans les options pour commencer.</p>
+  <p id="no-key" hidden data-i18n="noKey"></p>
   <section>
     <div class="section-head">
-      <h2>Derniers téléchargements</h2>
-      <button id="open-downloads" class="link" title="Ouvrir le dossier Téléchargements">
-        Téléchargements
+      <h2 data-i18n="latest"></h2>
+      <button id="open-downloads" class="link" data-i18n-title="openDownloads">
+        <span data-i18n="downloads"></span>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3.5H2.5V4H6"/></svg>
       </button>
     </div>
-    <p id="empty" class="muted" hidden>Vos prochains téléchargements apparaîtront ici.</p>
+    <p id="empty" class="muted" hidden data-i18n="empty"></p>
     <ol id="latest"></ol>
   </section>
 </div>
@@ -37,23 +37,23 @@
       <p class="original"></p>
       <p class="host muted"></p>
     </header>
-    <p class="analyzing muted" role="status">Recherche du bon dossier…</p>
+    <p class="analyzing muted" role="status" data-i18n="analyzing"></p>
     <div class="proposal" hidden>
       <label>
-        <span>Dossier</span>
-        <input name="folder" list="folders" placeholder="Téléchargements" spellcheck="false">
+        <span data-i18n="folder"></span>
+        <input name="folder" list="folders" data-i18n-placeholder="downloads" spellcheck="false">
         <span class="status" role="status"></span>
       </label>
       <label>
-        <span>Nom du fichier</span>
+        <span data-i18n="fileName"></span>
         <span class="name"><input name="name" spellcheck="false"><span class="ext muted"></span></span>
       </label>
       <p class="reason muted"></p>
     </div>
     <footer>
-      <button type="submit" class="primary accept" disabled><span class="fill"></span><span class="label">Valider</span></button>
-      <button type="button" class="refuse" title="Garder le nom d’origine, dans Téléchargements">Refuser</button>
-      <button type="button" class="save-as">Enregistrer sous…</button>
+      <button type="submit" class="primary accept" disabled><span class="fill"></span><span class="label" data-i18n="accept"></span></button>
+      <button type="button" class="refuse" data-i18n-title="refuseTitle" data-i18n="refuse"></button>
+      <button type="button" class="save-as" data-i18n="saveAs"></button>
     </footer>
   </form>
 </template>

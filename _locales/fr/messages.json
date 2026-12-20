@@ -1,0 +1,272 @@
+{
+ "extDescription": {
+  "message": "Range et renomme vos téléchargements avec Claude ou OpenAI, sous votre contrôle."
+ },
+ "stateOn": {
+  "message": "Rangement actif"
+ },
+ "stateOff": {
+  "message": "En pause"
+ },
+ "pause": {
+  "message": "Mettre en pause"
+ },
+ "resume": {
+  "message": "Reprendre le rangement"
+ },
+ "options": {
+  "message": "Options"
+ },
+ "noKey": {
+  "message": "Ajoutez une clé API et acceptez l’envoi des informations dans les options pour commencer."
+ },
+ "latest": {
+  "message": "Derniers téléchargements"
+ },
+ "downloads": {
+  "message": "Téléchargements"
+ },
+ "openDownloads": {
+  "message": "Ouvrir le dossier Téléchargements"
+ },
+ "empty": {
+  "message": "Vos prochains téléchargements apparaîtront ici."
+ },
+ "inProgress": {
+  "message": "Téléchargement en cours"
+ },
+ "showInFolder": {
+  "message": "Afficher dans le dossier\n$1"
+ },
+ "analyzing": {
+  "message": "Recherche du bon dossier…"
+ },
+ "folder": {
+  "message": "Dossier"
+ },
+ "fileName": {
+  "message": "Nom du fichier"
+ },
+ "accept": {
+  "message": "Valider"
+ },
+ "acceptIn": {
+  "message": "Valider ($1 s)"
+ },
+ "refuse": {
+  "message": "Refuser"
+ },
+ "refuseTitle": {
+  "message": "Garder le nom d’origine, dans Téléchargements"
+ },
+ "saveAs": {
+  "message": "Enregistrer sous…"
+ },
+ "statusRoot": {
+  "message": "Directement dans Téléchargements"
+ },
+ "statusExisting": {
+  "message": "Dossier existant"
+ },
+ "statusNewIn": {
+  "message": "Nouveau dossier, créé dans « $1 »"
+ },
+ "statusNew": {
+  "message": "Nouveau dossier, créé dans Téléchargements"
+ },
+ "optionsTitle": {
+  "message": "Options de TidyDrop"
+ },
+ "fileAccess": {
+  "message": "Facultatif. Sans cet accès, TidyDrop range bien vos téléchargements, mais il ne voit que les dossiers où il a déjà rangé des fichiers et ne lit jamais le contenu. Un fichier validé après 15 s ou « Enregistré sous… » reste alors dans Téléchargements."
+ },
+ "fileAccessButton": {
+  "message": "Activer « Autoriser l’accès aux URL de fichier »"
+ },
+ "model": {
+  "message": "Modèle"
+ },
+ "provider": {
+  "message": "Fournisseur"
+ },
+ "apiKey": {
+  "message": "Clé API"
+ },
+ "apiKeyNote": {
+  "message": "Enregistrée sans chiffrement dans ce profil Chrome, et envoyée uniquement au fournisseur choisi."
+ },
+ "refresh": {
+  "message": "Actualiser la liste"
+ },
+ "cheap": {
+  "message": "$1 (économique)"
+ },
+ "enterKey": {
+  "message": "Saisissez votre clé API pour voir tous les modèles de votre compte."
+ },
+ "loadingModels": {
+  "message": "Chargement des modèles…"
+ },
+ "keyValid": {
+  "message": "Clé valide, $1 modèles disponibles."
+ },
+ "keyValidMissing": {
+  "message": "Clé valide, mais le modèle choisi n’est pas disponible pour ce compte. Choisissez-en un autre."
+ },
+ "dataSent": {
+  "message": "Données envoyées"
+ },
+ "sentIntro": {
+  "message": "Pour proposer un dossier et un nom, TidyDrop envoie à $1, à chaque téléchargement :"
+ },
+ "sent1": {
+  "message": "le nom du fichier, son type et sa taille ;"
+ },
+ "sent2": {
+  "message": "l’adresse du téléchargement, sans ses paramètres (rien après « ? » ni « # ») ;"
+ },
+ "sent3": {
+  "message": "les noms de vos dossiers dans Téléchargements, jamais les noms de vos autres fichiers ;"
+ },
+ "sent4": {
+  "message": "le contenu du fichier, seulement si vous l’activez plus bas."
+ },
+ "sentNothing": {
+  "message": "Rien n’est envoyé en navigation privée, en pause, ni pour les sites et extensions exclus. Rien n’est envoyé à l’auteur de TidyDrop."
+ },
+ "privacyLink": {
+  "message": "Politique de confidentialité"
+ },
+ "privacyUrl": {
+  "message": "https://github.com/tom-fougere/TidyDrop/blob/main/PRIVACY.fr.md"
+ },
+ "consent": {
+  "message": "J’accepte que ces informations soient envoyées à $1"
+ },
+ "sorting": {
+  "message": "Rangement"
+ },
+ "sortingIntro": {
+  "message": "TidyDrop se souvient des dossiers où il a rangé des fichiers et les reprend quand ils conviennent au nouveau téléchargement. Sinon, il propose d’en créer un. Avec l’accès aux URL de fichier, il voit aussi les autres dossiers de Téléchargements."
+ },
+ "namingRule": {
+  "message": "Consigne pour les noms de fichiers"
+ },
+ "folderRule": {
+  "message": "Consigne pour les nouveaux dossiers"
+ },
+ "rulesNote": {
+  "message": "Vos dossiers existants restent prioritaires. Videz un champ pour retrouver sa consigne d’origine."
+ },
+ "foldersFound": {
+  "message": "$1 dossiers trouvés"
+ },
+ "folderFound": {
+  "message": "1 dossier trouvé"
+ },
+ "noFolders": {
+  "message": "Aucun dossier pour l’instant"
+ },
+ "foldersIn": {
+  "message": "$1 dans $2"
+ },
+ "foldersKnown": {
+  "message": "$1 parmi ceux où TidyDrop a déjà rangé des fichiers"
+ },
+ "content": {
+  "message": "Contenu des fichiers"
+ },
+ "readContent": {
+  "message": "Envoyer le contenu au fournisseur pour de meilleurs noms"
+ },
+ "kinds": {
+  "message": "Seulement pour ces types, jusqu’à 5 Mo"
+ },
+ "kindImages": {
+  "message": "Images (fichier entier)"
+ },
+ "kindTexts": {
+  "message": "Textes : txt, csv, md, json, html, eml… (8 000 premiers caractères)"
+ },
+ "exclusions": {
+  "message": "Exclusions"
+ },
+ "excludedSites": {
+  "message": "Sites ignorés, un par ligne"
+ },
+ "excludedSitesPlaceholder": {
+  "message": "mabanque.fr"
+ },
+ "excludedExtensions": {
+  "message": "Extensions de fichier ignorées"
+ },
+ "excludedNote": {
+  "message": "Rien n’est envoyé au LLM pour ces sites et ces fichiers."
+ },
+ "save": {
+  "message": "Enregistrer"
+ },
+ "saved": {
+  "message": "Réglages enregistrés."
+ },
+ "savedNoKey": {
+  "message": "Enregistré. Sans clé API, les téléchargements ne sont pas rangés."
+ },
+ "savedNoConsent": {
+  "message": "Enregistré. Sans votre accord pour l’envoi des informations, les téléchargements ne sont pas rangés."
+ },
+ "errSlow": {
+  "message": "Le LLM met trop de temps à répondre."
+ },
+ "errConnect": {
+  "message": "Connexion au LLM impossible."
+ },
+ "err401": {
+  "message": "Clé API refusée. Vérifiez-la dans les options."
+ },
+ "err403": {
+  "message": "Cette clé API n’a pas accès à ce modèle."
+ },
+ "err404": {
+  "message": "Modèle introuvable. Choisissez-en un autre dans les options."
+ },
+ "err429": {
+  "message": "Limite d’utilisation ou crédit épuisé chez le fournisseur."
+ },
+ "errStatus": {
+  "message": "Erreur $1 du LLM. $2"
+ },
+ "errRefusal": {
+  "message": "Le LLM a refusé d’analyser ce fichier."
+ },
+ "errUnreadable": {
+  "message": "Réponse du LLM incomplète ou illisible."
+ },
+ "errUnexpected": {
+  "message": "Réponse du LLM inattendue."
+ },
+ "errNoRoot": {
+  "message": "Dossier Téléchargements introuvable. Désactivez « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome."
+ },
+ "noWindow": {
+  "message": "La fenêtre de validation n’a pas pu s’ouvrir. Le fichier garde son nom d’origine."
+ },
+ "stayedNoAccess": {
+  "message": "« $1 » est resté dans Téléchargements. Autorisez l’accès aux URL de fichier dans les options de TidyDrop."
+ },
+ "originalNotRemoved": {
+  "message": "« $1 » est rangé, mais l’original n’a pas pu être supprimé de Téléchargements."
+ },
+ "saveCancelled": {
+  "message": "Enregistrement annulé. « $1 » reste dans Téléchargements."
+ },
+ "notSorted": {
+  "message": "« $1 » n’a pas pu être rangé. Il reste dans Téléchargements."
+ },
+ "contentNote": {
+  "message": "Désactivé par défaut. Activé, le fichier entier part chez le fournisseur avec son nom : le modèle peut lire une facture ou un document et y trouver la date et l’émetteur. Seulement pour les types cochés ci-dessous, jamais au-delà de 5 Mo, et seulement si « Autoriser l’accès aux URL de fichier » est activé, car TidyDrop doit lire le fichier sur le disque. Le fichier arrive d’abord dans Téléchargements, puis il est déplacé une fois la proposition validée. Chaque appel coûte un peu plus cher chez le fournisseur."
+ },
+ "kindPdf": {
+  "message": "PDF (fichier entier)"
+ }
+}

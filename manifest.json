@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "TidyDrop",
-  "version": "1.0.0",
-  "description": "Range et renomme vos téléchargements avec Claude ou OpenAI, sous votre contrôle.",
+  "version": "1.1.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "minimum_chrome_version": "127",
   "permissions": ["downloads", "storage", "notifications", "offscreen"],
   "host_permissions": [

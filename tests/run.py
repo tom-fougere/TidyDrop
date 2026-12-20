@@ -61,8 +61,9 @@ with socket.socket() as s:
 
 chrome = subprocess.Popen(
     [CHROME, *([] if HEADED else ['--headless=new']), f'--remote-debugging-port={PORT}', f'--user-data-dir={PROFILE}', '--no-first-run',
-     '--enable-unsafe-extension-debugging', '--window-size=1280,900', SITE + '/'],
-    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+     # Les tests vérifient les textes français : Chrome en français (--lang sous Windows, LANGUAGE sous Linux).
+     '--enable-unsafe-extension-debugging', '--window-size=1280,900', '--lang=fr', SITE + '/'],
+    env={**os.environ, 'LANGUAGE': 'fr'}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 MOCK = """
 (() => {
@@ -712,6 +713,23 @@ def test_pages(env):
             assert 'accord' in env.c.ev(session, "document.querySelector('#saved').textContent")
             assert env.js("chrome.storage.local.get('settings')")['settings']['consent']['claude'] is False
         env.c.call('Target.closeTarget', targetId=tid)
+
+
+
+def test_traductions(env):
+    """Mêmes clés en anglais et en français, et chaque clé utilisée existe."""
+    import re
+    load = lambda lang: json.load(open(os.path.join(ROOT, '_locales', lang, 'messages.json'), encoding='utf-8'))
+    en, fr = load('en'), load('fr')
+    assert en.keys() == fr.keys(), en.keys() ^ fr.keys()
+    used = set()
+    for d, _, fs in os.walk(os.path.join(ROOT, 'src')):
+        for f in fs:
+            if f.endswith(('.js', '.html')):
+                text = open(os.path.join(d, f), encoding='utf-8').read()
+                used |= set(re.findall(r"\bt\('(\w+)'", text)) | set(re.findall(r'data-i18n(?:-[a-z-]+)?="(\w+)"', text))
+    used |= {k for k in re.findall(r"'(\w+)'", open(os.path.join(ROOT, 'src', 'options', 'options.js'), encoding='utf-8').read()) if k.startswith('saved')}
+    assert used <= en.keys(), used - en.keys()
 
 
 failed = 0

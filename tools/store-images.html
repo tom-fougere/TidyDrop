@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html>
 <meta charset="utf-8">
 <!-- Mise en page des images du Chrome Web Store, remplie par tools/store-images.py. -->
 <style>
@@ -44,12 +44,30 @@
 <body>
 <script>
 const IMG = /*IMAGES*/{};
-const SCENES = {
-  'capture-1-proposition': { title: 'Chaque téléchargement trouve sa place', lead: 'Dès qu’un fichier arrive, TidyDrop propose un dossier et un nom clair. Corrigez-les ou laissez faire : la proposition s’applique au bout de 10 secondes.', popup: 'nouveau', url: 'espace-client.exemple.fr/factures', tab: 'Espace client', badge: '1' },
-  'capture-2-dossier-existant': { title: 'Il reprend vos dossiers', lead: 'TidyDrop se souvient des dossiers où il a déjà rangé des fichiers et les propose en priorité, plutôt que d’en créer de nouveaux.', popup: 'existant', url: 'espace-client.exemple.fr/factures', tab: 'Espace client', badge: '1' },
-  'capture-3-derniers-fichiers': { title: 'Vos derniers fichiers, d’un clic', lead: 'Un clic sur l’icône montre les trois derniers téléchargements, regroupés par dossier. Le bouton pause arrête le rangement à tout moment.', popup: 'recent', url: 'nouvel onglet', tab: 'Nouvel onglet' },
-  'capture-4-donnees': { title: 'Vous savez ce qui est envoyé', lead: 'Avec votre propre clé Claude ou OpenAI. Rien ne part sans votre accord, ni vers l’auteur de TidyDrop. Le contenu des fichiers reste chez vous, sauf si vous l’activez.', page: 'options', url: 'Options de TidyDrop', tab: 'Options de TidyDrop' },
-};
+const LANG = '/*LANG*/';
+const TEXT = {
+  fr: {
+    scenes: {
+      '1-suggestion': { title: 'Chaque téléchargement trouve sa place', lead: 'Dès qu’un fichier arrive, TidyDrop propose un dossier et un nom clair. Corrigez-les ou laissez faire : la proposition s’applique au bout de 10 secondes.', popup: 'nouveau', url: 'espace-client.exemple.fr/factures', tab: 'Espace client', badge: '1' },
+      '2-existing-folder': { title: 'Il reprend vos dossiers', lead: 'TidyDrop se souvient des dossiers où il a déjà rangé des fichiers et les propose en priorité, plutôt que d’en créer de nouveaux.', popup: 'existant', url: 'espace-client.exemple.fr/factures', tab: 'Espace client', badge: '1' },
+      '3-latest-files': { title: 'Vos derniers fichiers, d’un clic', lead: 'Un clic sur l’icône montre les trois derniers téléchargements, regroupés par dossier. Le bouton pause arrête le rangement à tout moment.', popup: 'recent', url: 'nouvel onglet', tab: 'Nouvel onglet' },
+      '4-data-sent': { title: 'Vous savez ce qui est envoyé', lead: 'Avec votre propre clé Claude ou OpenAI. Rien ne part sans votre accord, ni vers l’auteur de TidyDrop. Le contenu des fichiers reste chez vous, sauf si vous l’activez.', page: 'options', url: 'Options de TidyDrop', tab: 'Options de TidyDrop' },
+    },
+    tagline: 'Vos téléchargements rangés et renommés, sans effort.',
+    sub: 'Un dossier et un nom clair pour chaque fichier, avec Claude ou OpenAI.',
+  },
+  en: {
+    scenes: {
+      '1-suggestion': { title: 'Every download finds its place', lead: 'As soon as a file arrives, TidyDrop suggests a folder and a clear name. Edit them or let it be: the suggestion is applied after 10 seconds.', popup: 'nouveau', url: 'my-account.example.com/invoices', tab: 'My account', badge: '1' },
+      '2-existing-folder': { title: 'It reuses your folders', lead: 'TidyDrop remembers the folders where it already placed files and suggests them first, instead of creating new ones.', popup: 'existant', url: 'my-account.example.com/invoices', tab: 'My account', badge: '1' },
+      '3-latest-files': { title: 'Your latest files, one click away', lead: 'Click the icon to see your last three downloads, grouped by folder. The pause button stops sorting at any time.', popup: 'recent', url: 'new tab', tab: 'New tab' },
+      '4-data-sent': { title: 'You know what is sent', lead: 'With your own Claude or OpenAI key. Nothing leaves without your consent, and nothing goes to the TidyDrop developer. File content stays with you unless you turn it on.', page: 'options', url: 'TidyDrop options', tab: 'TidyDrop options' },
+    },
+    tagline: 'Your downloads, sorted and renamed, effortlessly.',
+    sub: 'A folder and a clear name for every file, with Claude or OpenAI.',
+  },
+}[LANG];
+const SCENES = TEXT.scenes;
 const scene = location.hash.slice(1);
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const brand = `<p class="brand"><img src="${IMG.icon}">TidyDrop</p>`;
@@ -75,10 +93,10 @@ async function sizeImages() {
 if (SCENES[scene]) {
   const s = SCENES[scene];
   document.body.append(el(`<div class="shot"><div>${brand}<h1>${s.title}</h1><p class="lead">${s.lead}</p></div>${window_(s)}</div>`));
-} else if (scene === 'vignette-440x280') {
-  document.body.append(el(`<div class="tile"><div class="row"><img src="${IMG.icon}"><h2>TidyDrop</h2></div><p>Vos téléchargements rangés et renommés, sans effort.</p></div>`));
+} else if (scene === 'tile-440x280') {
+  document.body.append(el(`<div class="tile"><div class="row"><img src="${IMG.icon}"><h2>TidyDrop</h2></div><p>${TEXT.tagline}</p></div>`));
 } else {
-  document.body.append(el(`<div class="marquee"><div><p class="brand" style="font-size:30px"><img src="${IMG.icon}" style="width:64px;height:64px">TidyDrop</p><h2>Vos téléchargements rangés et renommés, sans effort.</h2><p>Un dossier et un nom clair pour chaque fichier, avec Claude ou OpenAI.</p></div><div class="popup"><img src="${IMG.nouveau}"></div></div>`));
+  document.body.append(el(`<div class="marquee"><div><p class="brand" style="font-size:30px"><img src="${IMG.icon}" style="width:64px;height:64px">TidyDrop</p><h2>${TEXT.tagline}</h2><p>${TEXT.sub}</p></div><div class="popup"><img src="${IMG.nouveau}"></div></div>`));
 }
 sizeImages().then(() => { document.body.dataset.ready = '1'; });
 </script>
