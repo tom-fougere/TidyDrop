@@ -48,7 +48,7 @@ function line(text, className = '') {
 
 const items = (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 30 }))
   .filter((item) => item.filename && item.exists && item.state !== 'interrupted')
-  .slice(0, 5);
+  .slice(0, 3);
 
 // Une tuile par dossier : le dossier une seule fois, puis ses fichiers, du plus récent au plus ancien.
 const groups = new Map();

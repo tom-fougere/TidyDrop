@@ -684,7 +684,7 @@ def test_mini_page(env):
     shown = lambda: q("[...document.querySelectorAll('#latest li')].map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent))")
     env.until(lambda: len(shown()) == 2)
     # Une tuile par dossier, le dossier une seule fois en tête.
-    assert shown() == [['quatre.pdf', 'deux.pdf', 'un.pdf'], ['Factures', 'Facture EDF mars 2026.pdf']], shown()
+    assert shown() == [['quatre.pdf', 'deux.pdf'], ['Factures', 'Facture EDF mars 2026.pdf']], shown()
     env.shot(page, 'mini-page')
     q("chrome.downloads.showDefaultFolder = () => { window.openedRoot = true; }; document.querySelector('#open-downloads').click()")
     assert q('window.openedRoot') is True
