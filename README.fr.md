@@ -4,9 +4,10 @@
 
 Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
 
-À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
+À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s (réglable dans les options, de 3 à 120 s), elle est appliquée. Vous pouvez aussi :
 
-- **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
+- **mettre en pause** le compte à rebours avec le bouton ⏸ en haut ; cliquer dans un champ le met aussi en pause ;
+- **corriger** le dossier ou le nom, ou retirer le dossier avec la ✕ : le fichier reste alors dans Téléchargements, renommé ;
 - **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
 - **enregistrer sous…** : la boîte de dialogue habituelle s'ouvre, pour n'importe quel dossier du PC.
 

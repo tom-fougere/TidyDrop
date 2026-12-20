@@ -21,6 +21,8 @@ export const DEFAULTS = {
   models: { claude: 'claude-haiku-5-5', openai: 'gpt-6-luna' },
   namingRule: RULES[LANG].naming,
   folderRule: RULES[LANG].folder,
+  // Secondes avant que la proposition ne soit appliquée d'elle-même.
+  countdown: 10,
   readContent: false,
   contentKinds: ['pdf', 'image', 'text'],
   excludedSites: [],
@@ -41,6 +43,9 @@ export async function getSettings() {
     consent: { ...DEFAULTS.consent, ...settings.consent },
   };
 }
+
+/** Durée du compte à rebours, bornée même si le réglage enregistré est incohérent. */
+export const countdownMs = (settings) => Math.min(120, Math.max(3, Number(settings.countdown) || DEFAULTS.countdown)) * 1000;
 
 /** Rien ne part chez le fournisseur sans clé ni accord explicite. */
 export const isReady = (settings) => Boolean(settings.keys[settings.provider] && settings.consent[settings.provider]);

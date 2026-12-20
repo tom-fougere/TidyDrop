@@ -268,5 +268,29 @@
  },
  "kindPdf": {
   "message": "PDF (fichier entier)"
+ },
+ "proposed": {
+  "message": "Rangement proposé"
+ },
+ "countdownHeld": {
+  "message": "Compte à rebours en pause"
+ },
+ "holdCountdown": {
+  "message": "Mettre le compte à rebours en pause"
+ },
+ "resumeCountdown": {
+  "message": "Reprendre le compte à rebours"
+ },
+ "clearFolder": {
+  "message": "Pas de dossier : garder le fichier dans Téléchargements"
+ },
+ "countdown": {
+  "message": "Validation automatique"
+ },
+ "seconds": {
+  "message": "secondes"
+ },
+ "countdownNote": {
+  "message": "Délai avant qu’une proposition s’applique d’elle-même, de 3 à 120 s. Cliquer dans un champ le met en pause."
  }
 }

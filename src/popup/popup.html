@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="review.css">
 <div id="home" hidden>
   <header class="bar">
-    <p id="state" role="status"><span class="dot"></span><span id="state-text"></span></p>
+    <p id="state" class="state" role="status"><span class="dot"></span><span id="state-text"></span></p>
     <button id="pause" class="icon" aria-pressed="false">
       <svg class="when-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3v10M10.5 3v10" stroke-width="2.4"/></svg>
       <svg class="when-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
@@ -29,25 +29,36 @@
     <ol id="latest"></ol>
   </section>
 </div>
-<main id="review" hidden></main>
+<main id="review" hidden>
+  <header class="bar">
+    <p class="state"><span class="dot"></span><span data-i18n="proposed"></span></p>
+    <button id="hold" type="button" class="icon" aria-pressed="false">
+      <svg class="when-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3v10M10.5 3v10" stroke-width="2.4"/></svg>
+      <svg class="when-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+  <div id="cards"></div>
+</main>
 <datalist id="folders"></datalist>
 <template id="card">
   <form class="card" autocomplete="off">
     <header>
       <p class="original"></p>
-      <p class="host muted"></p>
+      <p class="host"></p>
     </header>
     <p class="analyzing muted" role="status" data-i18n="analyzing"></p>
     <div class="proposal" hidden>
-      <label>
-        <span data-i18n="folder"></span>
-        <input name="folder" list="folders" data-i18n-placeholder="downloads" spellcheck="false">
-        <span class="status" role="status"></span>
-      </label>
-      <label>
-        <span data-i18n="fileName"></span>
-        <span class="name"><input name="name" spellcheck="false"><span class="ext muted"></span></span>
-      </label>
+      <div class="tile">
+        <span class="row folder-row">
+          <span class="arrow" aria-hidden="true">↳</span>
+          <input name="folder" list="folders" data-i18n-placeholder="downloads" data-i18n-aria-label="folder" spellcheck="false">
+          <button type="button" class="clear" data-i18n-title="clearFolder" data-i18n-aria-label="clearFolder">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+          </button>
+        </span>
+        <span class="row name"><input name="name" data-i18n-aria-label="fileName" spellcheck="false"><span class="ext muted"></span></span>
+      </div>
+      <p class="status" role="status"></p>
       <p class="reason muted"></p>
     </div>
     <footer>

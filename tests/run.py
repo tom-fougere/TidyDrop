@@ -153,7 +153,7 @@ class Env:
 
     def shot(self, session, name):
         url = self.c.ev(session, 'location.href')
-        size = (412, 340) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (360, 400) if 'popup' in url else (1000, 1500)
+        size = (360, 380) if 'popup' in url and self.c.ev(session, "!!document.querySelector('.card')") else (360, 400) if 'popup' in url else (1000, 1500)
         try:
             self.c.call('Emulation.setDeviceMetricsOverride', session, width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
         except RuntimeError:
@@ -324,6 +324,62 @@ def test_valider_tout_de_suite(env):
     env.ready(session)
     click(env, session, '.accept')
     expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=3)
+
+
+def test_pause_du_compte_a_rebours(env):
+    """Le bouton pause de la proposition suspend la validation, puis la reprend."""
+    env.setup()
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    held = lambda: env.c.ev(session, "[document.querySelector('#hold').getAttribute('aria-pressed'), document.querySelector('#review .state').textContent]")
+    assert held() == ['false', 'Rangement proposé'], held()
+    click(env, session, '#hold')
+    env.until(lambda: held() == ['true', 'Compte à rebours en pause'])
+    env.shot(session, 'proposition-pause')
+    time.sleep(12)
+    assert not any(f.startswith('Factures/') for f in files()), files()
+    click(env, session, '#hold')
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=13)
+
+
+def test_focus_met_en_pause(env):
+    """Placer le curseur dans un champ suffit à suspendre la validation."""
+    env.setup()
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    env.c.ev(session, "document.querySelector('form').elements.name.focus()")
+    env.until(lambda: env.c.ev(session, "document.querySelector('#hold').getAttribute('aria-pressed')") == 'true')
+    time.sleep(12)
+    assert not any(f.startswith('Factures/') for f in files()), files()
+    click(env, session, '.accept')
+    expect(env, 'Factures/Facture EDF mars 2026.pdf')
+
+
+def test_croix_refuse_le_dossier(env):
+    """La croix retire le dossier : le fichier, renommé, reste à la racine."""
+    env.setup()
+    env.download('a.pdf')
+    session = env.review()
+    env.ready(session)
+    click(env, session, '.clear')
+    assert env.c.ev(session, "document.querySelector('form').elements.folder.value") == ''
+    assert status(env, session) == ['Directement dans Téléchargements', False], status(env, session)
+    env.shot(session, 'proposition-sans-dossier')
+    click(env, session, '.accept')
+    expect(env, 'Facture EDF mars 2026.pdf')
+
+
+def test_duree_du_compte_a_rebours(env):
+    """La durée réglée dans les options remplace les 10 s par défaut."""
+    env.setup(countdown=4)
+    env.download('a.pdf')
+    start = time.time()
+    session = env.review()
+    env.ready(session)
+    expect(env, 'Factures/Facture EDF mars 2026.pdf', wait=8)
+    assert time.time() - start < 7, time.time() - start
 
 
 def test_refuser(env):
@@ -701,12 +757,13 @@ def test_pages(env):
         env.shot(session, page.split('/')[0])
         if 'options' in page:
             env.c.ev(session, """(() => { const f = document.querySelector('form').elements;
-              f.excludedSites.value = 'https://www.MaBanque.fr/compte'; f.excludedExtensions.value = '.ISO, torrent';
+              f.excludedSites.value = 'https://www.MaBanque.fr/compte'; f.excludedExtensions.value = '.ISO, torrent'; f.countdown.value = '6';
               document.querySelector('form').requestSubmit(); })()""")
             time.sleep(.5)
             saved = env.js("chrome.storage.local.get('settings')")['settings']
             assert saved['excludedSites'] == ['mabanque.fr'] and saved['excludedExtensions'] == ['iso', 'torrent'], saved
             assert saved['keys']['claude'] == 'cle-test' and saved['consent']['claude'], saved
+            assert saved['countdown'] == 6, saved
             # Sans l'accord, rien ne part : l'enregistrement le signale.
             env.c.ev(session, "(() => { document.querySelector('[name=consent]').click(); document.querySelector('form').requestSubmit(); })()")
             time.sleep(.5)

@@ -4,9 +4,10 @@
 
 Chrome extension that sorts and renames your downloads with Claude or OpenAI.
 
-For each download, TidyDrop looks at the folders where it has already placed files and suggests the most relevant one, with a new name. If none fits, it suggests creating one and labels it "New folder". The suggestion appears in the popup under the extension icon. With no action within 10 s, it is applied. You can also:
+For each download, TidyDrop looks at the folders where it has already placed files and suggests the most relevant one, with a new name. If none fits, it suggests creating one and labels it "New folder". The suggestion appears in the popup under the extension icon. With no action within 10 s (adjustable in the options, from 3 to 120 s), it is applied. You can also:
 
-- **edit** the folder or the name: the countdown stops;
+- **pause** the countdown with the ⏸ button at the top; clicking in a field pauses it too;
+- **edit** the folder or the name, or remove the folder with the ✕: the file then stays in Downloads, renamed;
 - **decline**: the file goes to Downloads with its original name;
 - **save as…**: the usual dialog opens, for any folder on your computer.
 

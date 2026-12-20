@@ -7,11 +7,10 @@ import {
 } from './lib/paths.js';
 import { describeFile, systemPrompt } from './lib/prompt.js';
 import { classify } from './lib/providers.js';
-import { addHistory, getSettings, isReady } from './lib/settings.js';
+import { addHistory, countdownMs, getSettings, isReady } from './lib/settings.js';
 import { destinations, notify, scheduleMove } from './moves.js';
 import { ensureOffscreen, updateIcon } from './lib/offscreen.js';
 
-const COUNTDOWN_MS = 10_000;
 // Chrome cesse d'attendre le nom au bout de 15 s.
 const CHROME_LIMIT_MS = 14_000;
 const LLM_TIMEOUT_MS = 25_000;
@@ -73,6 +72,8 @@ async function intercept(item, suggest, deadline) {
     reason: '',
     folders: [],
     expiresAt: null,
+    held: false,
+    countdown: countdownMs(settings),
     suggest,
     limitTimer: setTimeout(() => land(job), deadline - Date.now()),
   };
@@ -117,7 +118,7 @@ async function analyze(job, settings) {
     job.reason = error.message;
   }
   if (!jobs.has(job.id)) return;
-  startCountdown(job);
+  if (!job.held) startCountdown(job);
   broadcast();
 }
 
@@ -138,19 +139,20 @@ async function loadAttachment(job, settings) {
 }
 
 function startCountdown(job) {
-  job.expiresAt = Date.now() + COUNTDOWN_MS;
-  job.countdown = setTimeout(() => accept(job, job.folder, job.name), COUNTDOWN_MS);
+  job.expiresAt = Date.now() + job.countdown;
+  job.timer = setTimeout(() => accept(job, job.folder, job.name), job.countdown);
 }
 
 function holdCountdown(job) {
-  clearTimeout(job.countdown);
+  clearTimeout(job.timer);
   job.expiresAt = null;
+  job.held = true;
 }
 
 // ------------------------------------------------------------------- Décisions
 
 function close(job) {
-  clearTimeout(job.countdown);
+  clearTimeout(job.timer);
   jobs.delete(job.id);
   broadcast();
   updateBadge();
@@ -203,12 +205,12 @@ chrome.downloads.onChanged.addListener((delta) => {
 // ------------------------------------------------------------------- Affichage
 
 function view(job) {
-  const { id, original, extension, host, status, folder, name, reason, folders, expiresAt } = job;
-  return { id, original, extension, host, status, folder, name, reason, folders, expiresAt };
+  const { id, original, extension, host, status, folder, name, reason, folders, expiresAt, held, countdown } = job;
+  return { id, original, extension, host, status, folder, name, reason, folders, expiresAt, held, countdown };
 }
 
 function broadcast() {
-  const message = { jobs: [...jobs.values()].map(view), countdown: COUNTDOWN_MS };
+  const message = { jobs: [...jobs.values()].map(view) };
   for (const port of ports) port.postMessage(message);
   if (!jobs.size) closeWindow();
 }
@@ -245,7 +247,7 @@ async function openPopupOrWindow() {
 }
 
 async function createOrFocus() {
-  const width = 440;
+  const width = 392;
   const height = 430;
   if (windowId !== null) {
     try {
@@ -279,6 +281,7 @@ chrome.windows.onRemoved.addListener((id) => {
 /** Fermer la page ne vaut pas refus : une proposition en pause reprend son compte à rebours. */
 function resumeCountdowns() {
   for (const job of jobs.values()) {
+    job.held = false;
     if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
   }
 }
@@ -298,6 +301,12 @@ chrome.runtime.onConnect.addListener((port) => {
       // Chrome ferme la mini-page au moindre clic ailleurs : on garde la saisie.
       job.folder = message.folder;
       job.name = message.name;
+      broadcast();
+    } else if (message.type === 'resume') {
+      job.held = false;
+      job.folder = message.folder;
+      job.name = message.name;
+      if (job.status !== 'analyzing' && job.expiresAt === null) startCountdown(job);
       broadcast();
     } else if (message.type === 'accept') accept(job, message.folder, message.name);
     else if (message.type === 'refuse') refuse(job);

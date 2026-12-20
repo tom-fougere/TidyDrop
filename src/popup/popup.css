@@ -60,23 +60,27 @@ input:not([type=checkbox]) { border-radius: 8px; background: var(--input-bg); }
   li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li .folder { padding: 4px 8px 3px; font-family: var(--mono); font-size: 11px; line-height: 1.3; color: var(--accent); opacity: .85; }
   li:is(:hover, :focus-within) .folder.scrolls { text-overflow: clip; animation: scroll-path var(--duration) ease-in-out .3s infinite alternate; }
-  .bar { display: flex; align-items: center; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  #state { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-  .dot { margin-left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent); }
-  #state.off { color: var(--amber-text); }
-  #state.off .dot { background: var(--amber-text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-text) 14%, transparent); }
   .section-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .section-head h2 { flex: 1; }
   .link { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; }
   .link:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
   .link svg { width: 13px; height: 13px; }
-  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #options svg { width: 18px; height: 18px; }
+}
+
+/* Barre du haut, commune à l'accueil et aux propositions. */
+:is(#home, #review) {
+  .bar { display: flex; align-items: center; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .state { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .dot { margin-left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent); }
+  .state.off { color: var(--amber-text); }
+  .state.off .dot { background: var(--amber-text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-text) 14%, transparent); }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   /* Même cadre vert que l'ancien bouton « Trier les fichiers existants ». */
   .icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; border-color: var(--accent-deep); background: var(--accent-deep); color: var(--on-accent); }
   .icon:hover { border-color: #24704f; background: #24704f; color: var(--on-accent); }
-  #pause[aria-pressed=true] { border-color: var(--amber-text); background: var(--amber-bg); color: var(--amber-text); }
-  #pause[aria-pressed=true] .when-on, #pause[aria-pressed=false] .when-off { display: none; }
+  .icon[aria-pressed=true] { border-color: var(--amber-text); background: var(--amber-bg); color: var(--amber-text); }
+  .icon[aria-pressed=true] .when-on, .icon[aria-pressed=false] .when-off { display: none; }
 }
 
 @keyframes scroll-path {
