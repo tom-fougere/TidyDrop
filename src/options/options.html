@@ -8,7 +8,7 @@
 <form id="form" autocomplete="off">
   <h1>TidyDrop</h1>
   <p id="file-access" class="warning" hidden>
-    TidyDrop ne peut pas lire vos dossiers ni déplacer vos fichiers. Les téléchargements garderont leur nom d’origine.
+    Facultatif. Sans cet accès, TidyDrop range bien vos téléchargements, mais il ne voit que les dossiers où il a déjà rangé des fichiers et ne lit jamais le contenu. Un fichier validé après 15 s ou « Enregistré sous… » reste alors dans Téléchargements.
     <button type="button" id="open-details">Activer « Autoriser l’accès aux URL de fichier »</button>
   </p>
 
@@ -32,7 +32,7 @@
   <section>
     <h2>Rangement</h2>
     <div class="fields">
-      <p>TidyDrop choisit parmi les dossiers déjà présents dans Téléchargements, et propose d’en créer un si aucun ne convient.</p>
+      <p>TidyDrop se souvient des dossiers où il a rangé des fichiers et les reprend quand ils conviennent au nouveau téléchargement. Sinon, il propose d’en créer un. Avec l’accès aux URL de fichier, il voit aussi les autres dossiers de Téléchargements.</p>
       <p id="folders" class="muted" role="status"></p>
       <label>Consigne pour les noms de fichiers
         <textarea name="namingRule" rows="3"></textarea>

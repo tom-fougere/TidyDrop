@@ -74,8 +74,6 @@ input:not([type=checkbox]) { border-radius: 8px; background: var(--input-bg); }
   #options svg { width: 18px; height: 18px; }
   .icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
   .icon:hover { border-color: transparent; background: var(--icon-hover); color: var(--text); }
-  .with-icon { display: flex; align-items: center; justify-content: center; gap: 7px; }
-  #sort { padding: 10px 14px; border-radius: 10px; }
   #pause[aria-pressed=true] { background: var(--amber-bg); color: var(--amber-text); }
   #pause[aria-pressed=true] .when-on, #pause[aria-pressed=false] .when-off { display: none; }
 }

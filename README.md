@@ -2,7 +2,7 @@
 
 Extension Chrome qui range et renomme vos téléchargements avec Claude ou OpenAI.
 
-À chaque téléchargement, TidyDrop lit les dossiers présents dans Téléchargements et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
+À chaque téléchargement, TidyDrop reprend les dossiers où il a déjà rangé des fichiers et propose le plus pertinent, avec un nouveau nom. Si aucun ne convient, elle propose d'en créer un et l'annonce par « Nouveau dossier ». La proposition s'affiche dans la mini-page, sous l'icône de l'extension. Sans réaction sous 10 s, elle est appliquée. Vous pouvez aussi :
 
 - **corriger** le dossier ou le nom : le compte à rebours s'arrête ;
 - **refuser** : le fichier va dans Téléchargements avec son nom d'origine ;
@@ -16,9 +16,11 @@ Quand le nom comporte une date, elle est placée en tête au format AAAAMMJJ, pa
 
 ## Mini-page
 
-Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). En haut, l'état (« Rangement actif » ou « En pause ») avec les icônes ⏸ et ⚙ (options) ; le lien Téléchargements est à côté de la liste et le tri en bas.
+Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre les 3 derniers téléchargements : le nom du fichier, et dessous, en plus petit, son sous-dossier (rien s'il est à la racine de Téléchargements, le chemin complet s'il est ailleurs). En haut, l'état (« Rangement actif » ou « En pause ») avec les icônes ⏸ et ⚙ (options) ; le lien Téléchargements est à côté de la liste.
 
-**Trier les fichiers existants** ouvre une page qui liste les fichiers posés directement dans Téléchargements, sans toucher aux sous-dossiers. Après l'analyse, vous vérifiez chaque dossier et chaque nom, puis lancez le rangement. Les raccourcis, les fichiers de plus de 1 Go et vos exclusions sont laissés en place. Les fichiers déplacés prennent la date du jour, car Chrome les réenregistre.
+## Dossiers mémorisés
+
+TidyDrop retient chaque dossier où il range un fichier, et le propose de nouveau quand il convient. Il l'oublie quand Chrome signale que les fichiers qu'il y a rangés n'existent plus, par exemple si vous avez supprimé le dossier. Avec l'accès aux URL de fichier, il voit aussi les dossiers que vous avez créés vous-même dans Téléchargements.
 
 ## Installation
 
@@ -26,11 +28,11 @@ Sans téléchargement en cours, un clic sur l'icône de TidyDrop montre les 3 de
 2. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
 3. Dans les options, qui s'ouvrent seules, saisissez votre clé API ([Claude](https://platform.claude.com/settings/keys) ou [OpenAI](https://platform.openai.com/api-keys)), choisissez un modèle dans la liste de votre compte, puis **Enregistrer**.
 
-Si les options signalent que l'accès aux fichiers manque, activez « Autoriser l'accès aux URL de fichier » dans la page de l'extension. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
+Facultatif : « Autoriser l'accès aux URL de fichier », dans la page de l'extension, permet de voir tous vos dossiers, de lire le contenu des fichiers et de ranger un fichier validé après 15 s ou « Enregistré sous… ». Sans lui, ces fichiers restent dans Téléchargements. Désactivez aussi « Toujours demander où enregistrer les fichiers » dans les réglages de Chrome, sinon la question sera posée deux fois et TidyDrop peut ne pas trouver vos dossiers.
 
 ## Ce qui est envoyé au LLM
 
-Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers, sauf ceux que vous faites analyser avec **Trier les fichiers existants**). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
+Nom du fichier, type, taille, adresse sans ses paramètres, titre de la page et noms des dossiers mémorisés ou présents dans Téléchargements (3 niveaux, 400 au plus ; jamais les noms des autres fichiers). Le **contenu** des fichiers n'est envoyé que si vous activez l'option, pour les PDF, images et textes jusqu'à 5 Mo.
 
 Rien n'est envoyé pour les sites et extensions exclus, en pause ou en navigation privée. La clé API est enregistrée sans chiffrement dans le profil Chrome.
 

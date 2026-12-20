@@ -1,4 +1,4 @@
-import { BATCH_SCHEMA, SCHEMA } from './prompt.js';
+import { SCHEMA } from './prompt.js';
 
 // Appels HTTP directs : l'extension n'a ni étape de build ni dépendance.
 
@@ -148,13 +148,6 @@ export async function classify(provider, params) {
   const result = await askJson(provider, { ...params, schema: SCHEMA, maxTokens: 4000 });
   if (!isProposal(result)) throw new LlmError('Réponse du LLM inattendue.');
   return { folder: result.folder, name: result.name, reason: String(result.reason ?? '') };
-}
-
-/** @returns {Promise<Map<number, {folder: string, name: string}>>} par numéro de fichier */
-export async function classifyMany(provider, params) {
-  const result = await askJson(provider, { ...params, schema: BATCH_SCHEMA, maxTokens: 12000 });
-  if (!Array.isArray(result?.fichiers)) throw new LlmError('Réponse du LLM inattendue.');
-  return new Map(result.fichiers.filter(isProposal).map((p) => [p.numero, p]));
 }
 
 /** Modèles accessibles avec cette clé, ce qui vérifie aussi la clé. @returns {Promise<{id: string, label: string}[]>} */

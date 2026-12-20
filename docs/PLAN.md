@@ -14,7 +14,8 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 | Refus | Téléchargements, nom d'origine | Utilisateur |
 | « Enregistrer sous… » | Disponible dès l'ouverture, à côté de « Refuser » | Utilisateur |
 | Nom | TidyDrop | Utilisateur |
-| Classement | Dossier existant le plus pertinent, lu sur le disque ; sinon nouveau dossier, annoncé comme tel | Utilisateur |
+| Classement | Dossier déjà utilisé par TidyDrop (ou lu sur le disque si l'accès est autorisé) le plus pertinent ; sinon nouveau dossier, annoncé comme tel | Utilisateur |
+| Installation | Rien d'autre à faire qu'installer l'extension ; pas de tri des fichiers existants | Utilisateur |
 | Nommage | Lisible en français, consignes modifiables, une pour les fichiers et une pour les nouveaux dossiers | Par défaut, à confirmer |
 | Périmètre | Tous les fichiers, avec exclusions et pause | Par défaut, à confirmer |
 | Diffusion | Usage personnel (mode développeur) | Par défaut, à confirmer |
@@ -22,10 +23,10 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 ## Contraintes de Chrome
 
 - Une extension ne peut écrire automatiquement que sous Téléchargements.
-- Aucune API ne liste les dossiers. Avec l'accès aux URL de fichier, `fetch('file:///dossier/')` renvoie toutefois la page d'index de Chrome, que `src/lib/folders.js` analyse.
+- Aucune API ne liste les dossiers, et une extension ne peut pas activer seule l'accès aux URL de fichier. TidyDrop mémorise donc les dossiers qu'il utilise (`src/lib/known.js`). Avec cet accès, `fetch('file:///dossier/')` renvoie en plus la page d'index de Chrome, que `src/lib/folders.js` analyse.
+- Une extension ne peut ni supprimer ni renommer un dossier : un tri complet des fichiers existants (aplatir puis reclasser) laisserait des dossiers vides. Il a été abandonné.
 - `onDeterminingFilename` n'attend que **15 s** (mesuré sur Chrome 159), puis Chrome garde le nom d'origine.
 - Pour une source `file://`, Chrome ignore le nom et le dossier demandés : la copie passe donc par une URL `blob:`.
-- Chrome ne supprime que les fichiers de son historique. Pour trier les autres, `src/sort/move-existing.js` les réenregistre par-dessus eux-mêmes, une fois la copie rangée vérifiée.
 - Chrome refuse d'écrire des raccourcis (`.lnk`, `.url`) : un dossier « 0. Récent » demanderait un programme compagnon.
 - `suggest()` ne sait pas ouvrir « Enregistrer sous ».
 

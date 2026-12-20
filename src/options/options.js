@@ -74,7 +74,7 @@ async function showFolders() {
   try {
     const { root, folders } = await readFolders();
     const count = folders.length > 1 ? `${folders.length} dossiers trouvés` : folders.length ? '1 dossier trouvé' : 'Aucun dossier pour l’instant';
-    $('#folders').textContent = `${count} dans ${root}`;
+    $('#folders').textContent = root ? `${count} dans ${root}` : `${count} parmi ceux où TidyDrop a déjà rangé des fichiers`;
   } catch (error) {
     $('#folders').textContent = error.message;
   }
