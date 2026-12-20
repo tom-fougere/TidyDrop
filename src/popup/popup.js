@@ -1,5 +1,5 @@
 import { basename } from '../lib/paths.js';
-import { getSettings, saveSettings } from '../lib/settings.js';
+import { getSettings, isReady, saveSettings } from '../lib/settings.js';
 import { reportPageTheme } from '../lib/offscreen.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -22,7 +22,7 @@ $('#pause').addEventListener('click', async () => {
   await saveSettings({ enabled });
 });
 $('#open-downloads').addEventListener('click', () => chrome.downloads.showDefaultFolder());
-$('#no-key').hidden = Boolean(settings.keys[settings.provider]);
+$('#no-key').hidden = isReady(settings);
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
 /** Sous-dossier dans Téléchargements ('' à la racine), ou chemin complet ailleurs. */

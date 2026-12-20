@@ -4,3 +4,4 @@ tests/.tmp/
 *.crx
 *.pem
 .env
+dist/

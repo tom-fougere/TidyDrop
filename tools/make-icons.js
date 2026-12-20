@@ -15,12 +15,14 @@ const ICONS = path.join(__dirname, '..', 'src', 'icons');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  const render = async (code, size, file) => {
+  // pad : marge transparente autour du dessin (le Chrome Web Store veut 96 px de dessin dans 128 px).
+  const render = async (code, size, file, pad = 0) => {
     await page.setViewportSize({ width: size, height: size });
-    await page.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${code}`);
+    await page.setContent(`<style>*{margin:0}svg{display:block;width:${size - 2 * pad}px;height:${size - 2 * pad}px;margin:${pad}px}</style>${code}`);
     await page.screenshot({ path: path.join(ICONS, file), omitBackground: true });
   };
   for (const [theme, code] of Object.entries(THEMES)) for (const size of [16, 32]) await render(code, size, `${theme}/${size}.png`);
-  for (const size of [16, 48, 128]) await render(THEMES[ICON_THEME], size, `${size}.png`);
+  for (const size of [16, 48]) await render(THEMES[ICON_THEME], size, `${size}.png`);
+  await render(THEMES[ICON_THEME], 128, '128.png', 16);
   await browser.close();
 })();
