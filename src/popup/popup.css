@@ -1,4 +1,4 @@
-/* DA « Nuit » : la popup est toujours sombre, avec un accent menthe. */
+/* DA « Nuit » : la popup est toujours sombre, avec un accent vert sapin. */
 :root {
   color-scheme: dark;
   --bg: #101214;
@@ -8,10 +8,10 @@
   --muted: #8b939b;
   --line: #2a2f35;
   --line-strong: #3d444c;
-  --accent: #4ee0a6;
-  --accent-deep: #4ee0a6;
-  --accent-soft: #b5f5d9;
-  --on-accent: #06281b;
+  --accent: #6fcf9f;
+  --accent-deep: #1d5c43;
+  --accent-soft: #2f8a63;
+  --on-accent: #e6fff2;
   --amber-bg: #3a2a0c;
   --amber-text: #ffc457;
   --danger: #ff7a7a;
@@ -20,7 +20,7 @@
 button { border-radius: 8px; }
 button:hover { border-color: var(--line-strong); background: var(--hover); }
 button.primary { font-weight: 700; }
-button.primary:hover { background: #6cebb9; }
+button.primary:hover { background: #24704f; border-color: #24704f; }
 input:not([type=checkbox]) { border-radius: 8px; background: #0c0e10; }
 
 #home {
