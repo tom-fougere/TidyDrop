@@ -4,7 +4,7 @@
 
 ## Need
 
-Instead of dumping everything into Downloads, TidyDrop asks an LLM (Claude or OpenAI) for a suitable folder and file name, then shows them to the user. With no action within 10 s, the suggestion is applied.
+Instead of dumping everything into Downloads, TidyDrop asks an LLM (Claude or OpenAI) for a suitable folder and file name, then shows them to the user. With no action, the suggestion is applied about 15 s after the download starts.
 
 ## Decisions
 
@@ -36,7 +36,7 @@ Instead of dumping everything into Downloads, TidyDrop asks an LLM (Claude or Op
 ## How it works
 
 1. Intercept the download, open the popup and call the LLM.
-2. Suggestion received: 10 s countdown, paused as soon as the user edits a field.
+2. Suggestion received: countdown up to Chrome's limit, with no pause; it applies what the user typed. If less than 5 s remain, or if the file is already saved, it lasts 15 s.
 3. Decision before 14 s: Chrome saves directly in the right place.
 4. Later decision, "Save as…" or content reading: the file lands in Downloads, then TidyDrop reads the local file, saves it at the destination and deletes the original once the copy is finished and its size checked.
 

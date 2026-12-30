@@ -29,7 +29,7 @@ TidyDrop tidies your downloads as they arrive. For each file, it suggests a fold
 
 HOW IT WORKS
 • A file arrives: the suggestion appears under the extension icon, for example "Invoices / 20261212 Electricity bill.pdf".
-• With no action, it is applied after 10 seconds. Edit the folder or the name and the countdown stops.
+• With no action, it is applied after about 15 seconds. Edit the folder or the name before then: your version is the one applied.
 • "Decline" keeps the file as is in Downloads. "Save as…" opens the usual dialog.
 • TidyDrop remembers the folders it already used and suggests them first, instead of creating new ones.
 • Dates go at the start of the name (YYYYMMDD) so your files sort themselves.
@@ -61,7 +61,7 @@ TidyDrop range vos téléchargements au fil de l'eau. À chaque fichier, il prop
 
 COMMENT ÇA MARCHE
 • Un fichier arrive : la proposition s'affiche sous l'icône de l'extension, par exemple « Factures / 20261212 Facture électricité.pdf ».
-• Sans réaction, elle s'applique au bout de 10 secondes. Corrigez le dossier ou le nom, et le compte à rebours s'arrête.
+• Sans réaction, elle s'applique au bout de 15 secondes environ. Corrigez le dossier ou le nom d'ici là : c'est votre version qui s'applique.
 • « Refuser » garde le fichier tel quel dans Téléchargements. « Enregistrer sous… » ouvre la boîte de dialogue habituelle.
 • TidyDrop se souvient des dossiers déjà utilisés et les propose en priorité, au lieu d'en créer de nouveaux.
 • Les dates sont placées en tête du nom (AAAAMMJJ) pour que vos fichiers se trient tout seuls.
@@ -135,7 +135,7 @@ Puis cocher les trois certifications (pas de vente à des tiers, pas d'usage san
 ## Instructions de test (pour l'examinateur)
 
 ```
-TidyDrop needs an Anthropic (Claude) or OpenAI API key, entered in the options page that opens after installation, plus ticking the consent box under "Data sent". Then download any file (for example a PDF): a suggestion card appears under the toolbar icon with a folder and a new name; it is applied after 10 seconds unless you edit, decline or use "Save as…". Without a key the badge shows "!" and downloads are left untouched. No account or server on our side.
+TidyDrop needs an Anthropic (Claude) or OpenAI API key, entered in the options page that opens after installation, plus ticking the consent box under "Data sent". Then download any file (for example a PDF): a suggestion card appears under the toolbar icon with a folder and a new name; it is applied after about 15 seconds, with your edits if any, unless you decline or use "Save as…". Without a key the badge shows "!" and downloads are left untouched. No account or server on our side.
 ```
 
 Facultatif et payant : fournir dans ce champ une clé API à budget plafonné pour que l'examinateur n'ait pas à utiliser la sienne.

@@ -4,7 +4,7 @@
 
 ## Besoin
 
-Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Claude ou OpenAI) un dossier et un nom de fichier adaptés, puis les soumet à l'utilisateur. Sans réaction sous 10 s, la proposition est appliquée.
+Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Claude ou OpenAI) un dossier et un nom de fichier adaptés, puis les soumet à l'utilisateur. Sans réaction, la proposition est appliquée environ 15 s après le début du téléchargement.
 
 ## Décisions
 
@@ -36,7 +36,7 @@ Au lieu de tout déverser dans Téléchargements, TidyDrop demande à un LLM (Cl
 ## Fonctionnement
 
 1. Interception du téléchargement, ouverture de la mini-page et appel au LLM.
-2. Proposition reçue : compte à rebours de 10 s, suspendu dès que l'utilisateur modifie un champ.
+2. Proposition reçue : compte à rebours jusqu'à la limite de Chrome, sans pause ; il applique ce que l'utilisateur a saisi. S'il reste moins de 5 s, ou si le fichier est déjà enregistré, il dure 15 s.
 3. Décision avant 14 s : Chrome enregistre directement au bon endroit.
 4. Décision plus tardive, « Enregistrer sous… » ou lecture du contenu : le fichier arrive dans Téléchargements, puis TidyDrop relit le fichier local, l'enregistre à destination et supprime l'original une fois la copie terminée et sa taille vérifiée.
 

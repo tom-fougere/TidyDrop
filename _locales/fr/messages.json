@@ -268,5 +268,11 @@
  },
  "kindPdf": {
   "message": "PDF (fichier entier)"
+ },
+ "proposed": {
+  "message": "Rangement proposé"
+ },
+ "clearFolder": {
+  "message": "Pas de dossier : garder le fichier dans Téléchargements"
  }
 }
